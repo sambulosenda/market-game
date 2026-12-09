@@ -100,11 +100,13 @@ const CUSTOMER_HEIGHT = 64;
 
 function Customer({ look, found }: { look: number; found: boolean }) {
   const art = customerArt(look, 'stand');
+  const name = strings.customerName(look);
+  const bio = strings.customerBio(look);
   return (
     <View
-      style={styles.item}
+      style={styles.customerItem}
       accessible
-      accessibilityLabel={strings.a11y.albumItem(strings.album.customer(look), found)}
+      accessibilityLabel={strings.a11y.albumItem(found ? `${name}. ${bio}` : strings.album.customer(look), found)}
     >
       {art && (
         <Image
@@ -113,6 +115,14 @@ function Customer({ look, found }: { look: number; found: boolean }) {
           resizeMode="contain"
           accessible={false}
         />
+      )}
+      <Txt variant="label" soft={!found} numberOfLines={1} style={styles.centre}>
+        {found ? name : strings.album.unknown}
+      </Txt>
+      {found && (
+        <Txt variant="small" soft numberOfLines={2} style={styles.centre}>
+          {bio}
+        </Txt>
       )}
     </View>
   );
@@ -128,6 +138,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
   item: { width: '25%', alignItems: 'center', gap: 2, paddingHorizontal: 2, borderRadius: radius.sm },
+  customerItem: { width: '50%', alignItems: 'center', gap: 3, paddingHorizontal: space.xs, borderRadius: radius.sm },
   // Not found yet: a dark shape, so there is something to look forward to.
   missing: { tintColor: colors.disabledEdge, opacity: 0.7 },
 });

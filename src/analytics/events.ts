@@ -81,6 +81,25 @@ export function toAnalytics(events: GameEvent[], after: GameState, content: Cont
         // Tips are frequent and small; only a new customer for the album is worth a row.
         if (e.newLook !== undefined) add('customer_met', { look: e.newLook });
         break;
+      case 'customerServed':
+        add('customer_served', { good: e.good, coins: e.coins });
+        if (e.newLook !== undefined) add('customer_met', { look: e.newLook });
+        break;
+      case 'rushStarted':
+        add('market_rush_started');
+        break;
+      case 'goodSold':
+        add('good_sold', { good: e.good, qty: e.qty, coins: e.coins });
+        break;
+      case 'batchCancelled':
+        add('batch_cancelled', { shop: e.shop, recipe: e.recipe });
+        break;
+      case 'decorBought':
+        add('decor_bought', { decor: e.decor, coins: e.coins });
+        break;
+      case 'fairMilestoneClaimed':
+        add('fair_milestone_claimed', { index: e.index, coins: e.coins, gems: e.gems, ribbon: e.ribbon });
+        break;
     }
   }
   // The first collection ever: everything made so far was collected just now.

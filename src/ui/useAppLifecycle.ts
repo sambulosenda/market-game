@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { analytics } from '../analytics';
+import { audio } from '../audio';
 import { notifier } from '../notify';
 import { gameStore } from '../store';
 
@@ -14,20 +15,26 @@ import { gameStore } from '../store';
 export function useAppLifecycle() {
   useEffect(() => {
     analytics.start();
+    audio.start();
     gameStore.getState().resume();
     void notifier.clear();
     let previous = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active' && previous !== 'active') {
+        audio.resume();
         gameStore.getState().resume();
         void notifier.clear();
       }
       if (next === 'background') {
+        audio.pause();
         gameStore.getState().pause();
         void notifier.scheduleForAbsence(gameStore.getState().game, Date.now());
       }
       previous = next;
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      audio.pause();
+    };
   }, []);
 }

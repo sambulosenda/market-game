@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { type Content, DAILY_GOAL_KINDS } from '../content/schema';
 import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
+import { NO_FAIR } from './fair';
+import { NO_RUSH } from './rush';
 import { reconcile } from './state';
 import { type GameState, SAVE_VERSION } from './types';
 
@@ -52,6 +54,16 @@ export const MIGRATIONS: Migration[] = [
     from: 5,
     migrate: (save) => ({ ...save, purchased: [] }),
   },
+  {
+    // Version 7 added Market Rush & order streaks (and optional special orders).
+    from: 6,
+    migrate: (save) => ({ ...save, rush: NO_RUSH }),
+  },
+  {
+    // Version 8 added street decorations and the weekly Market Fair.
+    from: 7,
+    migrate: (save) => ({ ...save, decor: [], fair: NO_FAIR }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -66,6 +78,7 @@ const orderSchema = z.object({
   items: z.array(z.object({ good: z.string(), qty: z.number().int().positive() })).min(1),
   coins: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
+  special: z.object({ expiresAt: z.number(), gems: z.number().int().nonnegative() }).optional(),
 });
 
 const saveSchema = z.object({
@@ -105,6 +118,10 @@ const saveSchema = z.object({
           'queue_slot',
           'collection_set',
           'purchase',
+          'sell_good',
+          'craving',
+          'decor_buy',
+          'fair_milestone',
         ]),
         balance: z.number().int(),
       }),
@@ -134,6 +151,19 @@ const saveSchema = z.object({
   made: z.record(z.string(), z.number().int().nonnegative()),
   purchased: z.array(z.string()),
   album: z.object({ customers: z.array(z.number().int().positive()), claimed: z.array(z.string()) }),
+  rush: z.object({
+    charge: z.number().int().nonnegative(),
+    activeUntil: z.number().nonnegative(),
+    streak: z.number().int().nonnegative(),
+    streakExpiresAt: z.number().nonnegative(),
+  }),
+  decor: z.array(z.string()),
+  fair: z.object({
+    week: z.number().int(),
+    points: z.number().int().nonnegative(),
+    claimed: z.array(z.number().int().nonnegative()),
+    ribbons: z.number().int().nonnegative(),
+  }),
   rng: z.number().int().nonnegative(),
 });
 

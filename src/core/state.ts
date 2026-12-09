@@ -1,7 +1,9 @@
 import type { Content } from '../content/schema';
 import { NO_ALBUM, reconcileAlbum } from './collections';
 import { NO_DAILY } from './daily';
+import { NO_FAIR } from './fair';
 import { refreshOrders } from './orders';
+import { NO_RUSH } from './rush';
 import { type GameState, type OrderSlot, SAVE_VERSION, type ShopState } from './types';
 
 /**
@@ -29,6 +31,9 @@ export function createInitialState(content: Content, now: number, seed: number =
     daily: NO_DAILY,
     made: {},
     album: NO_ALBUM,
+    rush: NO_RUSH,
+    decor: [],
+    fair: NO_FAIR,
     purchased: [],
     rng: seed >>> 0,
   };
@@ -88,6 +93,15 @@ export function reconcile(state: GameState, content: Content): GameState {
     pantry,
     made,
     album: reconcileAlbum(state, content),
+    rush: {
+      ...state.rush,
+      charge: clamp(state.rush.charge, 0, content.economy.rush.chargeNeeded),
+    },
+    decor: [...new Set(state.decor.filter((id) => content.economy.decorations.some((d) => d.id === id)))],
+    fair: {
+      ...state.fair,
+      claimed: [...new Set(state.fair.claimed.filter((i) => i >= 0 && i < content.economy.fair.milestones.length))],
+    },
     // A product the content no longer has stays recorded, so it is never given twice if it returns.
     purchased: [...new Set(state.purchased)],
     daily,

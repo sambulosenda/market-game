@@ -1,13 +1,24 @@
 import type { Content } from '../content/schema';
 import { effectiveNow } from './clock';
 import { meetCustomer } from './collections';
+import { decorCravingMultiplier, decorTipMultiplier } from './decor';
+import { recordFairPoints } from './fair';
+import { chargeRush } from './rush';
 import type { ActionResult, GameState } from './types';
 import { earn } from './wallet';
 
-/** What a customer on the street tips when tapped: small, and a little more at higher levels. */
+/** What a customer on the street tips when tapped: small, and a little more at higher levels and with street decor. */
 export function tipCoins(state: GameState, content: Content): number {
   const { base, perLevel } = content.economy.tips;
-  return Math.floor(base + perLevel * state.level);
+  return Math.floor((base + perLevel * state.level) * decorTipMultiplier(state, content));
+}
+
+/** What a customer on the street pays for a good they are craving right now. */
+export function cravingCoins(content: Content, goodId: string, state?: GameState): number {
+  const good = content.goods[goodId];
+  if (!good) return 0;
+  const decorMult = state ? decorCravingMultiplier(state, content) : 1;
+  return Math.max(1, Math.round(good.value * content.economy.tips.cravingMultiplier * decorMult));
 }
 
 /**
@@ -23,5 +34,41 @@ export function tipCustomer(state: GameState, content: Content, now: number, loo
     ok: true,
     state: { ...met, clock: t, wallet: earn(state.wallet, 'coins', coins, 'tip', t) },
     events: [{ type: 'customerTipped', coins, ...(met !== state ? { newLook: look } : {}) }],
+  };
+}
+
+/**
+ * Fulfills a walking customer's craving from the pantry for a generous coin
+ * payout plus Market Rush charge. Also adds new customers to the album.
+ */
+export function serveCustomer(
+  state: GameState,
+  content: Content,
+  goodId: string,
+  now: number,
+  look?: number,
+): ActionResult {
+  if (!content.goods[goodId]) return { ok: false, reason: 'unknown_good' };
+  const owned = state.pantry[goodId] ?? 0;
+  if (owned < 1) return { ok: false, reason: 'missing_goods' };
+
+  const t = effectiveNow(state, now);
+  const coins = cravingCoins(content, goodId, state);
+  const pantry = { ...state.pantry };
+  if (owned === 1) delete pantry[goodId];
+  else pantry[goodId] = owned - 1;
+
+  const met = look === undefined ? state : meetCustomer(state, content, look);
+  const paid: GameState = {
+    ...met,
+    clock: t,
+    pantry,
+    wallet: earn(state.wallet, 'coins', coins, 'craving', t),
+  };
+  const charged = recordFairPoints(chargeRush(paid, content, t, 1, false), content.economy.fair.points.craving);
+  return {
+    ok: true,
+    state: charged,
+    events: [{ type: 'customerServed', good: goodId, coins, ...(met !== state ? { newLook: look } : {}) }],
   };
 }

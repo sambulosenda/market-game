@@ -88,6 +88,7 @@ export const testContent = loadContent({
         { capacity: 10, cost: 0 },
         { capacity: 20, cost: 30 },
       ],
+      sellMultiplier: 0.5,
     },
     orders: {
       skipCooldownSec: 300,
@@ -101,10 +102,36 @@ export const testContent = loadContent({
         { minLevel: 1, max: 2 },
         { minLevel: 2, max: 3 },
       ],
+      special: {
+        minLevel: 2,
+        chance: 0.2,
+        durationSec: 900,
+        coinBonusPercent: 20,
+        gems: 1,
+      },
     },
     notifications: { quietStartHour: 21, quietEndHour: 9, maxPerDay: 2, minGapMinutes: 60 },
     gems: { skipMinutesPerGem: 2, extraQueueSlotCosts: [3, 6] },
-    tips: { base: 1, perLevel: 0.5 },
+    tips: { base: 1, perLevel: 0.5, cravingMultiplier: 1.8 },
+    rush: { chargeNeeded: 4, streakWindowSec: 300, durationSec: 180, speedPercent: 25, coinPercent: 15 },
+    decorations: [
+      { id: 'flower_boxes', name: 'Flower boxes', minLevel: 1, cost: 20, bonus: { type: 'tip_coins', percent: 50 } },
+      { id: 'market_bunting', name: 'Market bunting', minLevel: 2, cost: 40, bonus: { type: 'craving_coins', percent: 25 } },
+      { id: 'street_lamps', name: 'Street lamps', minLevel: 2, cost: 60, bonus: { type: 'rush_duration', percent: 50 } },
+      { id: 'golden_arch', name: 'Grand arch', minLevel: 2, cost: 80, bonus: { type: 'fair_gems', gems: 2 } },
+    ],
+    fair: {
+      themes: [
+        { id: 'harvest_bakeoff', name: 'Harvest Bake-Off', shop: 'bakery' },
+        { id: 'dairy_days', name: 'Dairy Days', shop: 'dairy' },
+      ],
+      points: { order: 2, specialOrder: 4, craving: 3, themedGood: 1 },
+      milestones: [
+        { points: 4, coinsPerLevel: 10, gems: 1 },
+        { points: 8, coinsPerLevel: 20, gems: 2 },
+        { points: 12, coinsPerLevel: 30, gems: 4 },
+      ],
+    },
     collections: { goodsSetGems: 4, customerLooks: 3, customerSetGems: 6 },
     products: [
       { id: 'test.bundle', gems: 20, coins: 100, once: true },

@@ -2,6 +2,7 @@ import type { Content, ShopLevel } from '../content/schema';
 import { batchSpeedMultiplier } from './bonuses';
 import { effectiveNow } from './clock';
 import { recordDaily } from './daily';
+import { isFairFeaturedShop, recordFairPoints } from './fair';
 import { goodStars, masterySpeedMultiplier } from './mastery';
 import { recipeAvailable } from './orders';
 import { pantrySpace } from './pantry';
@@ -30,10 +31,15 @@ export function recipeDurationMs(content: Content, recipeId: string, level: Shop
   return Math.round(content.recipes[recipeId].durationSec * 1000 * level.durationMultiplier * speed);
 }
 
-/** The landmark and mastery multipliers for a new batch of this recipe. */
-export function recipeSpeedMultiplier(state: GameState, content: Content, recipeId: string): number {
+/** The landmark, rush and mastery multipliers for a new batch of this recipe. */
+export function recipeSpeedMultiplier(
+  state: GameState,
+  content: Content,
+  recipeId: string,
+  now: number = state.clock,
+): number {
   return (
-    batchSpeedMultiplier(state, content) * masterySpeedMultiplier(state, content, content.recipes[recipeId].output)
+    batchSpeedMultiplier(state, content, now) * masterySpeedMultiplier(state, content, content.recipes[recipeId].output)
   );
 }
 
@@ -75,7 +81,7 @@ export function startBatch(
     id: state.nextBatchId,
     recipe: recipeId,
     startAt: last ? Math.max(t, batchEndsAt(last)) : t,
-    durationMs: recipeDurationMs(content, recipeId, level, recipeSpeedMultiplier(state, content, recipeId)),
+    durationMs: recipeDurationMs(content, recipeId, level, recipeSpeedMultiplier(state, content, recipeId, t)),
   };
   const next: GameState = {
     ...state,
@@ -127,15 +133,99 @@ export function collect(state: GameState, content: Content, shopId: string, now:
     if (stars > goodStars(state, content, good)) events.push({ type: 'masteryStarEarned', good, stars });
   }
   const queue = shop.queue.filter((b) => !taken.includes(b));
+  const collectedState: GameState = { ...after, clock: t, pantry, shops: { ...state.shops, [shopId]: { ...shop, queue } } };
+  const faired = isFairFeaturedShop(state, content, shopId)
+    ? recordFairPoints(collectedState, taken.length * content.economy.fair.points.themedGood)
+    : collectedState;
   return {
     ok: true,
-    state: recordDaily(
-      { ...after, clock: t, pantry, shops: { ...state.shops, [shopId]: { ...shop, queue } } },
-      'collect_goods',
-      taken.length,
-    ),
+    state: recordDaily(faired, 'collect_goods', taken.length),
     events,
   };
+}
+
+/**
+ * Cancels a batch that has not started baking yet, returns its ingredients to
+ * the pantry, and slides any waiting batches behind it forward in the queue.
+ */
+export function cancelBatch(
+  state: GameState,
+  content: Content,
+  shopId: string,
+  batchId: number,
+  now: number,
+): ActionResult {
+  if (!content.shops[shopId]) return { ok: false, reason: 'unknown_shop' };
+  const shop = state.shops[shopId];
+  if (!shop) return { ok: false, reason: 'shop_not_owned' };
+  const index = shop.queue.findIndex((b) => b.id === batchId);
+  if (index < 0) return { ok: false, reason: 'unknown_batch' };
+  const t = effectiveNow(state, now);
+  const target = shop.queue[index];
+  if (target.startAt <= t) return { ok: false, reason: 'batch_already_started' };
+
+  const recipe = content.recipes[target.recipe];
+  const pantry = { ...state.pantry };
+  if (recipe) {
+    for (const input of recipe.inputs) {
+      pantry[input.good] = (pantry[input.good] ?? 0) + input.qty;
+    }
+  }
+
+  const remaining = shop.queue.filter((b) => b.id !== batchId);
+  const queue: Batch[] = [];
+  for (let i = 0; i < remaining.length; i++) {
+    const batch = remaining[i];
+    if (i < index) {
+      queue.push(batch);
+    } else {
+      const prev = queue[queue.length - 1];
+      const startAt = prev ? Math.max(t, batchEndsAt(prev)) : t;
+      queue.push({ ...batch, startAt });
+    }
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      clock: t,
+      pantry,
+      shops: { ...state.shops, [shopId]: { ...shop, queue } },
+    },
+    events: [{ type: 'batchCancelled', shop: shopId, recipe: target.recipe, batchId }],
+  };
+}
+
+/**
+ * Collects finished batches across every owned shop (in street lot order) until
+ * nothing is ready or the pantry runs out of room.
+ */
+export function collectAll(state: GameState, content: Content, now: number): ActionResult {
+  const t = effectiveNow(state, now);
+  const shopIds = Object.keys(state.shops).sort(
+    (a, b) => (content.shops[a]?.lot ?? 0) - (content.shops[b]?.lot ?? 0),
+  );
+  let current = state;
+  const events: GameEvent[] = [];
+  let sawReady = false;
+  let sawPantryFull = false;
+
+  for (const shopId of shopIds) {
+    const res = collect(current, content, shopId, t);
+    if (res.ok) {
+      sawReady = true;
+      current = res.state;
+      events.push(...res.events);
+    } else if (res.reason === 'pantry_full') {
+      sawReady = true;
+      sawPantryFull = true;
+    }
+  }
+
+  if (events.length > 0) return { ok: true, state: current, events };
+  if (sawReady && sawPantryFull) return { ok: false, reason: 'pantry_full' };
+  return { ok: false, reason: 'nothing_ready' };
 }
 
 export type BatchStatus = 'ready' | 'baking' | 'waiting';

@@ -7,6 +7,9 @@ export type Point = { x: number; y: number };
 type ShopAnchor = (shopId: string) => Promise<Point | null>;
 let shopAnchor: ShopAnchor | null = null;
 
+type StreetScroller = (lot: number) => void;
+let streetScroller: StreetScroller | null = null;
+
 export function registerShopAnchor(fn: ShopAnchor | null) {
   shopAnchor = fn;
 }
@@ -14,4 +17,13 @@ export function registerShopAnchor(fn: ShopAnchor | null) {
 /** Where a shop's ready bubble is on screen right now, or null if the street is not mounted. */
 export function getShopAnchor(shopId: string): Promise<Point | null> {
   return shopAnchor ? shopAnchor(shopId) : Promise.resolve(null);
+}
+
+export function registerStreetScroller(fn: StreetScroller | null) {
+  streetScroller = fn;
+}
+
+/** Smoothly scrolls the street so `lot` is centred in view. */
+export function scrollToLot(lot: number) {
+  streetScroller?.(lot);
 }

@@ -6,7 +6,7 @@
  */
 import type { GoodQty, Level } from '../content/schema';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 8;
 
 /** One batch in a shop's queue. Timers are timestamps, never tickers. */
 export type Batch = {
@@ -44,7 +44,11 @@ export type TransactionReason =
   | 'skip_timer'
   | 'queue_slot'
   | 'collection_set'
-  | 'purchase';
+  | 'purchase'
+  | 'sell_good'
+  | 'craving'
+  | 'decor_buy'
+  | 'fair_milestone';
 
 /** One change to the wallet. `amount` is negative for spending. */
 export type Transaction = {
@@ -63,12 +67,43 @@ export type Wallet = {
   log: Transaction[];
 };
 
+export type SpecialOrder = {
+  /** Timestamp when this special order expires and is replaced. */
+  expiresAt: number;
+  /** Bonus gems granted when filled before `expiresAt`. */
+  gems: number;
+};
+
 export type Order = {
   id: number;
   items: GoodQty[];
-  /** Coins paid before landmark bonuses, fixed when the order is made. */
+  /** Coins paid before landmark, special and rush bonuses, fixed when the order is made. */
   coins: number;
   xp: number;
+  /** Present on timed VIP/special orders. */
+  special?: SpecialOrder;
+};
+
+export type RushState = {
+  /** Progress toward activating Market Rush (0 to `economy.rush.chargeNeeded`). */
+  charge: number;
+  /** Timestamp when active Market Rush ends, or 0 when inactive. */
+  activeUntil: number;
+  /** Consecutive orders filled within the streak window. */
+  streak: number;
+  /** Timestamp when the current streak lapses. */
+  streakExpiresAt: number;
+};
+
+export type FairState = {
+  /** Local week index (`Math.floor(localDay / 7)`), or -1 before first setup. */
+  week: number;
+  /** Points earned during the current weekly Market Fair. */
+  points: number;
+  /** Indices of milestones claimed this week. */
+  claimed: number[];
+  /** Total weekly Fair Ribbons earned across all weeks. */
+  ribbons: number;
 };
 
 /** A slot on the order board holds an order, or is empty until `refillAt`. */
@@ -128,25 +163,37 @@ export type GameState = {
   purchased: string[];
   /** The collections album: customers met and set rewards paid. Goods found come from `made`. */
   album: { customers: number[]; claimed: string[] };
+  /** Order streak and player-activated Market Rush boost. */
+  rush: RushState;
+  /** Street decorations owned by id. */
+  decor: string[];
+  /** Recurring weekly Market Fair progress and earned ribbons. */
+  fair: FairState;
   /** State of the random number generator, so order generation can be replayed. */
   rng: number;
 };
 
 export type GameEvent =
   | { type: 'batchStarted'; shop: string; recipe: string; batchId: number; endsAt: number }
+  | { type: 'batchCancelled'; shop: string; recipe: string; batchId: number }
   | { type: 'batchCollected'; shop: string; good: string; qty: number }
   | { type: 'masteryStarEarned'; good: string; stars: number }
-  | { type: 'orderFilled'; orderId: number; coins: number; xp: number }
+  | { type: 'orderFilled'; orderId: number; coins: number; xp: number; gems?: number; special?: boolean }
   | { type: 'orderSkipped'; orderId: number; refillAt: number }
   | { type: 'levelUp'; level: number; gems: number; unlocks: Level['unlocks'] }
   | { type: 'shopBought'; shop: string }
   | { type: 'shopUpgraded'; shop: string; level: number }
   | { type: 'pantryUpgraded'; level: number; capacity: number }
+  | { type: 'goodSold'; good: string; qty: number; coins: number }
   | { type: 'landmarkStageRestored'; landmark: string; stage: number; complete: boolean }
   | { type: 'dailyGoalClaimed'; kind: DailyGoalKind; coins: number; gems: number }
   | { type: 'calendarGiftClaimed'; day: number; coins: number; gems: number }
-  /** `newLook` is set the first time a customer with that look tips, when they join the album. */
+  /** `newLook` is set the first time a customer with that look tips or is served, when they join the album. */
   | { type: 'customerTipped'; coins: number; newLook?: number }
+  | { type: 'customerServed'; good: string; coins: number; newLook?: number }
+  | { type: 'rushStarted'; endsAt: number }
+  | { type: 'decorBought'; decor: string; coins: number }
+  | { type: 'fairMilestoneClaimed'; index: number; coins: number; gems: number; ribbon: boolean }
   | { type: 'collectionSetClaimed'; set: string; gems: number }
   | { type: 'purchaseGranted'; product: string; gems: number; coins: number }
   | { type: 'timerSkipped'; shop: string; batchId: number; gems: number }
@@ -177,6 +224,15 @@ export type FailReason =
   | 'already_claimed'
   | 'unknown_set'
   | 'set_not_complete'
-  | 'unknown_product';
+  | 'unknown_product'
+  | 'unknown_batch'
+  | 'batch_already_started'
+  | 'unknown_good'
+  | 'invalid_qty'
+  | 'rush_not_ready'
+  | 'rush_already_active'
+  | 'unknown_decor'
+  | 'unknown_milestone'
+  | 'milestone_not_done';
 
 export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: FailReason };

@@ -3,12 +3,17 @@ import { createStore } from 'zustand/vanilla';
 import type { Content } from '../content/schema';
 import {
   type ActionResult,
+  activateRush,
+  buyDecoration,
   buyQueueSlot,
   buyShop,
+  cancelBatch,
   claimCalendarGift,
   claimCollectionSet,
   claimDailyGoal,
+  claimFairMilestone,
   collect,
+  collectAll,
   createInitialState,
   deserializeSave,
   type FailReason,
@@ -18,11 +23,14 @@ import {
   grantPurchase,
   pause,
   refreshDaily,
+  refreshFair,
   refreshOrders,
   restoreLandmark,
   restorePurchases,
   resume,
+  sellGood,
   serializeSave,
+  serveCustomer,
   skipOrder,
   skipTimer,
   startBatch,
@@ -48,12 +56,21 @@ export type GameStore = {
   /** Set when the player returns and something finished while they were away. */
   welcomeBack: WelcomeBack | null;
   startBatch(shopId: string, recipeId: string): FailReason | null;
+  cancelBatch(shopId: string, batchId: number): FailReason | null;
   collect(shopId: string): FailReason | null;
+  collectAll(): FailReason | null;
   fillOrder(orderId: number): FailReason | null;
   skipOrder(orderId: number): FailReason | null;
   buyShop(shopId: string): FailReason | null;
   upgradeShop(shopId: string): FailReason | null;
   upgradePantry(): FailReason | null;
+  sellGood(goodId: string, qty?: number): FailReason | null;
+  /** Activates Market Rush once charged. */
+  activateRush(): FailReason | null;
+  /** Buys a street decoration for coins. */
+  buyDecoration(decorId: string): FailReason | null;
+  /** Claims a reached milestone in this week's Market Fair. */
+  claimFairMilestone(index: number): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -66,6 +83,8 @@ export type GameStore = {
   buyQueueSlot(shopId: string): FailReason | null;
   /** Takes a walking customer's tip. */
   tipCustomer(look?: number): void;
+  /** Fulfills a walking customer's craving from the pantry. */
+  serveCustomer(goodId: string, look?: number): FailReason | null;
   /** Gives the player an app store product that was paid for. */
   grantPurchase(productId: string): FailReason | null;
   /** Gives back once-only products the store account owns. Returns the ones given. */
@@ -128,9 +147,11 @@ export function createGameStore({
   onEvents,
   onSaveError,
 }: GameStoreOptions) {
-  /** Everything that happens just because time passed: new orders, and new goals after midnight. */
-  const tick = (game: GameState, t: number) =>
-    refreshDaily(refreshOrders(game, content, t), content, t, timezoneOffsetMin(t));
+  /** Everything that happens just because time passed: new orders, daily goals after midnight, weekly Fair rotation. */
+  const tick = (game: GameState, t: number) => {
+    const offset = timezoneOffsetMin(t);
+    return refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset);
+  };
 
   const save = (game: GameState) => {
     try {
@@ -157,12 +178,18 @@ export function createGameStore({
       game,
       welcomeBack: null,
       startBatch: (shopId, recipeId) => apply(startBatch(get().game, content, shopId, recipeId, now())),
+      cancelBatch: (shopId, batchId) => apply(cancelBatch(get().game, content, shopId, batchId, now())),
       collect: (shopId) => apply(collect(get().game, content, shopId, now())),
+      collectAll: () => apply(collectAll(get().game, content, now())),
       fillOrder: (orderId) => apply(fillOrder(get().game, content, orderId, now())),
       skipOrder: (orderId) => apply(skipOrder(get().game, content, orderId, now())),
       buyShop: (shopId) => apply(buyShop(get().game, content, shopId, now())),
       upgradeShop: (shopId) => apply(upgradeShop(get().game, content, shopId, now())),
       upgradePantry: () => apply(upgradePantry(get().game, content, now())),
+      sellGood: (goodId, qty = 1) => apply(sellGood(get().game, content, goodId, qty, now())),
+      activateRush: () => apply(activateRush(get().game, content, now())),
+      buyDecoration: (decorId) => apply(buyDecoration(get().game, content, decorId, now())),
+      claimFairMilestone: (index) => apply(claimFairMilestone(get().game, content, index, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {
@@ -172,6 +199,7 @@ export function createGameStore({
       skipTimer: (shopId) => apply(skipTimer(get().game, content, shopId, now())),
       buyQueueSlot: (shopId) => apply(buyQueueSlot(get().game, content, shopId, now())),
       tipCustomer: (look) => void apply(tipCustomer(get().game, content, now(), look)),
+      serveCustomer: (goodId, look) => apply(serveCustomer(get().game, content, goodId, now(), look)),
       grantPurchase: (productId) => apply(grantPurchase(get().game, content, productId, now())),
       restorePurchases: (owned) => {
         const { state, restored } = restorePurchases(get().game, content, owned, now());

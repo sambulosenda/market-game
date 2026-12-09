@@ -1,4 +1,6 @@
 import type { Content, LandmarkBonus } from '../content/schema';
+import { decorRushCoinPercent, decorRushSpeedPercent } from './decor';
+import { isRushActive } from './rush';
 import type { GameState } from './types';
 
 /** The bonuses of every fully restored landmark. They apply for good. */
@@ -8,17 +10,22 @@ export function activeBonuses(state: GameState, content: Content): LandmarkBonus
     .map((l) => l.bonus);
 }
 
-/** Orders pay their coins times this. */
-export function orderCoinMultiplier(state: GameState, content: Content): number {
+/** Orders pay their coins times this (restored landmarks plus active Market Rush). */
+export function orderCoinMultiplier(state: GameState, content: Content, now: number = state.clock): number {
   let percent = 0;
   for (const b of activeBonuses(state, content)) if (b.type === 'order_coins') percent += b.percent;
+  if (isRushActive(state, now)) percent += content.economy.rush.coinPercent + decorRushCoinPercent(state, content);
   return 1 + percent / 100;
 }
 
-/** New batches take their duration times this. */
-export function batchSpeedMultiplier(state: GameState, content: Content): number {
+/** New batches take their duration times this (restored landmarks plus active Market Rush). */
+export function batchSpeedMultiplier(state: GameState, content: Content, now: number = state.clock): number {
   let multiplier = 1;
   for (const b of activeBonuses(state, content)) if (b.type === 'batch_speed') multiplier *= 1 - b.percent / 100;
+  if (isRushActive(state, now)) {
+    const rushSpeed = Math.min(75, content.economy.rush.speedPercent + decorRushSpeedPercent(state, content));
+    multiplier *= 1 - rushSpeed / 100;
+  }
   return multiplier;
 }
 

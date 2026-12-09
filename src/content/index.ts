@@ -7,7 +7,20 @@ import shops from './data/shops.json';
 import street from './data/street.json';
 import { loadContent } from './load';
 
-export type { Content, Economy, Good, GoodQty, Landmark, LandmarkBonus, Level, Recipe, Shop, ShopLevel } from './schema';
+export type {
+  Content,
+  DecorBonus,
+  Decoration,
+  Economy,
+  Good,
+  GoodQty,
+  Landmark,
+  LandmarkBonus,
+  Level,
+  Recipe,
+  Shop,
+  ShopLevel,
+} from './schema';
 export { ContentError, loadContent } from './load';
 
 /** The bundled game content, validated once when first imported. */

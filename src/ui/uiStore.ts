@@ -13,6 +13,9 @@ export type SheetState =
   | { kind: 'settings' }
   | { kind: 'daily' }
   | { kind: 'album' }
+  | { kind: 'decor' }
+  | { kind: 'fair' }
+  | { kind: 'levelPreview' }
   | { kind: 'gemShop' }
   | null;
 

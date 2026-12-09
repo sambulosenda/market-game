@@ -91,6 +91,23 @@ describe('save', () => {
     expect(filled.orders.slots).toHaveLength(2);
   });
 
+  it('brings a version 6 save forward with empty rush, decor and fair state', () => {
+    const { rush: _rush, decor: _decor, fair: _fair, ...rest } = createInitialState(testContent, T0);
+    const state = deserializeSave(JSON.stringify({ ...rest, version: 6 }), testContent);
+    expect(state.version).toBe(SAVE_VERSION);
+    expect(state.rush).toEqual({ charge: 0, activeUntil: 0, streak: 0, streakExpiresAt: 0 });
+    expect(state.decor).toEqual([]);
+    expect(state.fair).toEqual({ week: -1, points: 0, claimed: [], ribbons: 0 });
+  });
+
+  it('brings a version 7 save forward with empty decor and fair state', () => {
+    const { decor: _decor, fair: _fair, ...rest } = createInitialState(testContent, T0);
+    const state = deserializeSave(JSON.stringify({ ...rest, version: 7 }), testContent);
+    expect(state.version).toBe(SAVE_VERSION);
+    expect(state.decor).toEqual([]);
+    expect(state.fair).toEqual({ week: -1, points: 0, claimed: [], ribbons: 0 });
+  });
+
   it('refuses saves it cannot read', () => {
     expect(() => deserializeSave('not json', testContent)).toThrow(SaveError);
     expect(() => deserializeSave('[]', testContent)).toThrow(SaveError);

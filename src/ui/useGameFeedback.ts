@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { audio, cueForEvents } from '../audio';
 import { content } from '../content';
 import { onGameEvents } from '../store';
 import { haptics } from './haptics';
@@ -11,6 +12,8 @@ export function useGameFeedback() {
   useEffect(
     () =>
       onGameEvents((events) => {
+        const cue = cueForEvents(events);
+        if (cue) audio.play(cue);
         for (const event of events) {
           if (event.type === 'levelUp') {
             queueLevelUp({
@@ -25,7 +28,22 @@ export function useGameFeedback() {
             toast(strings.mastery.earned(content.goods[event.good].name, event.stars, percent));
             haptics.success();
           }
-          if (event.type === 'customerTipped' && event.newLook !== undefined) toast(strings.album.newCustomer);
+          if ((event.type === 'customerTipped' || event.type === 'customerServed') && event.newLook !== undefined) {
+            toast(strings.album.newCustomer(strings.customerName(event.newLook)));
+          }
+          if (event.type === 'decorBought') {
+            const decor = content.economy.decorations.find((d) => d.id === event.decor);
+            if (decor) toast(strings.decor.placedToast(decor.name));
+          }
+          if (event.type === 'fairMilestoneClaimed' && event.ribbon) {
+            toast(strings.fair.ribbonWon);
+            haptics.success();
+          }
+          if (event.type === 'rushStarted') {
+            const { speedPercent, coinPercent } = content.economy.rush;
+            toast(strings.rush.started(speedPercent, coinPercent));
+            haptics.success();
+          }
           // The new shop appears on the street; show it.
           if (event.type === 'shopBought') closeSheet();
         }

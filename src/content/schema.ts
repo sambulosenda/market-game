@@ -101,6 +101,23 @@ const byLevel = <T extends z.ZodRawShape>(shape: T) =>
 /** What a daily goal can count. */
 export const DAILY_GOAL_KINDS = ['fill_orders', 'collect_goods', 'earn_coins', 'start_batches'] as const;
 
+export const decorBonusSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('tip_coins'), percent: z.number().positive().max(100) }),
+  z.strictObject({ type: z.literal('craving_coins'), percent: z.number().positive().max(100) }),
+  z.strictObject({ type: z.literal('rush_duration'), percent: z.number().positive().max(100) }),
+  z.strictObject({ type: z.literal('rush_coins'), percent: z.number().positive().max(100) }),
+  z.strictObject({ type: z.literal('rush_speed'), percent: z.number().positive().max(50) }),
+  z.strictObject({ type: z.literal('fair_gems'), gems: z.number().int().positive() }),
+]);
+
+export const decorationSchema = z.strictObject({
+  id,
+  name: z.string().min(1),
+  minLevel: z.number().int().min(1),
+  cost: z.number().int().positive(),
+  bonus: decorBonusSchema,
+});
+
 export const economySchema = z.strictObject({
   startingCoins: z.number().int().nonnegative(),
   startingGems: z.number().int().nonnegative(),
@@ -109,6 +126,8 @@ export const economySchema = z.strictObject({
     levels: z
       .array(z.strictObject({ capacity: z.number().int().positive(), cost: z.number().int().nonnegative() }))
       .min(1),
+    /** Direct pantry sell price = good value times this (always less than orders). */
+    sellMultiplier: z.number().positive().max(1).default(0.5),
   }),
   orders: z.strictObject({
     /** How long a skipped order's slot stays empty. */
@@ -121,6 +140,14 @@ export const economySchema = z.strictObject({
     kinds: byLevel({ weights: z.array(z.number().nonnegative()).length(MAX_ORDER_KINDS) }),
     /** The most of one good an order asks for, from a player level up. */
     maxQty: byLevel({ max: z.number().int().positive() }),
+    /** Timed special (VIP) orders: higher coins plus a gem bonus if filled before they leave. */
+    special: z.strictObject({
+      minLevel: z.number().int().min(1),
+      chance: z.number().min(0).max(1),
+      durationSec: z.number().int().positive(),
+      coinBonusPercent: z.number().nonnegative().max(200),
+      gems: z.number().int().nonnegative(),
+    }),
   }),
   /** Local notifications: none between the quiet hours (local time), a cap per day, and a gap between two. */
   notifications: z.strictObject({
@@ -169,8 +196,43 @@ export const economySchema = z.strictObject({
     /** The gems each extra queue slot costs, in order. Its length is how many a shop can have. */
     extraQueueSlotCosts: z.array(z.number().int().positive()).max(3),
   }),
-  /** A walking customer's tip = `base` + `perLevel` times the player's level, rounded down. */
-  tips: z.strictObject({ base: z.number().nonnegative(), perLevel: z.number().nonnegative() }),
+  /** A walking customer's tip = `base` + `perLevel` times the player's level, rounded down. Craving sales pay `cravingMultiplier` × value. */
+  tips: z.strictObject({
+    base: z.number().nonnegative(),
+    perLevel: z.number().nonnegative(),
+    cravingMultiplier: z.number().positive().default(1.8),
+  }),
+  /** Market Rush: filling orders and cravings charges a player-triggered speed & coin boost. */
+  rush: z.strictObject({
+    chargeNeeded: z.number().int().positive(),
+    streakWindowSec: z.number().int().positive(),
+    durationSec: z.number().int().positive(),
+    speedPercent: z.number().min(0).max(75),
+    coinPercent: z.number().min(0).max(100),
+  }),
+  /** Cosmetic + active-play street upgrades bought with coins. */
+  decorations: z
+    .array(decorationSchema)
+    .refine((list) => new Set(list.map((d) => d.id)).size === list.length, { message: 'decoration ids must be unique' }),
+  /** Recurring weekly Market Fair with rotating themes and milestone rewards. */
+  fair: z.strictObject({
+    themes: z.array(z.strictObject({ id, name: z.string().min(1), shop: id })).min(1),
+    points: z.strictObject({
+      order: z.number().int().positive(),
+      specialOrder: z.number().int().positive(),
+      craving: z.number().int().positive(),
+      themedGood: z.number().int().positive(),
+    }),
+    milestones: z
+      .array(
+        z.strictObject({
+          points: z.number().int().positive(),
+          coinsPerLevel: z.number().int().nonnegative(),
+          gems: z.number().int().nonnegative(),
+        }),
+      )
+      .min(1),
+  }),
   daily: z.strictObject({
     /** The goals a day's three are drawn from, each with its target from a player level up. */
     goals: z
@@ -206,6 +268,8 @@ export type ShopLevel = z.infer<typeof shopLevelSchema>;
 export type Shop = z.infer<typeof shopSchema>;
 export type Landmark = z.infer<typeof landmarkSchema>;
 export type LandmarkBonus = z.infer<typeof landmarkBonusSchema>;
+export type DecorBonus = z.infer<typeof decorBonusSchema>;
+export type Decoration = z.infer<typeof decorationSchema>;
 export type Level = z.infer<typeof levelSchema>;
 export type Economy = z.infer<typeof economySchema>;
 

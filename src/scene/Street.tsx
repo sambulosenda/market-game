@@ -1,4 +1,4 @@
-import { Canvas, Circle, Group, matchFont, Path, RoundedRect, Skia, Text } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, matchFont, Path, Rect, RoundedRect, Skia, Text } from '@shopify/react-native-skia';
 import { useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
@@ -16,16 +16,29 @@ import {
 
 import { backgrounds, emptyPlotArt, goodArt, landmarkArt, shopArt, signArt, ui } from '../art';
 import { content } from '../content';
-import { type ShopView, viewShop } from '../core';
+import {
+  canAffordShop,
+  canRestoreLandmark,
+  canUpgradeShop,
+  cravingCoins,
+  orderableGoods,
+  type ShopView,
+  tipCoins,
+  viewShop,
+} from '../core';
 import { gameStore, useGame } from '../store';
 import { haptics } from '../ui/haptics';
 import { tapLot } from '../ui/lotActions';
+import { goToShopForGood } from '../ui/navigation';
 import { strings } from '../ui/strings';
 import { colors } from '../ui/theme';
+import { toast } from '../ui/uiStore';
 import { useNow } from '../ui/useNow';
 import { useReduceMotion } from '../ui/useReduceMotion';
-import { registerShopAnchor } from './anchors';
+import { registerShopAnchor, registerStreetScroller } from './anchors';
+import { streetAtmosphere } from './atmosphere';
 import { Customers, useCrowd } from './Customers';
+import { StreetDecorations } from './Decorations';
 import { GROUND_Y, LOT_WIDTH, lotAt, lotX, PARALLAX, SCENE_HEIGHT, SHOP_BASE_Y, streetWidth } from './layout';
 import { Sprite, TiledBand } from './sprites';
 import { Smoke, Structure, Swinging, useAmbientPhase } from './Structure';
@@ -68,6 +81,7 @@ export function Street() {
   const game = useGame((s) => s.game);
   const now = useNow(1000);
   const still = useReduceMotion();
+  const atmosphere = useMemo(() => streetAtmosphere(new Date(now).getHours()), [now]);
 
   const shopsByLot = useMemo(() => {
     const map = new Map<number, string>();
@@ -96,7 +110,8 @@ export function Street() {
         .sort((a, b) => a - b),
     [game.shops],
   );
-  const crowd = useCrowd(openLots, fullWidth, still);
+  const cravingPool = useMemo(() => orderableGoods(game, content), [game]);
+  const crowd = useCrowd(openLots, fullWidth, still, cravingPool);
 
   // --- scrolling ---------------------------------------------------------
   const scrollX = useSharedValue(0);
@@ -129,10 +144,29 @@ export function Street() {
     runOnJS: true,
     onActivate: (e) => {
       // A customer stands in front of the shops, so a tap on one is theirs.
-      const tipped = crowd.tipAt(e.x + scrollX.value, e.y);
-      if (tipped) {
+      const hit = crowd.hitAt(e.x + scrollX.value, e.y);
+      if (hit) {
+        const store = gameStore.getState();
+        if (hit.craving) {
+          const goodName = content.goods[hit.craving]?.name ?? hit.craving;
+          const who = strings.customerName(hit.look);
+          const coins = cravingCoins(content, hit.craving, store.game);
+          const served = store.serveCustomer(hit.craving, hit.look);
+          if (served === null) {
+            crowd.markRewarded(hit.id, coins);
+            haptics.success();
+            toast(strings.customer.served(who, goodName, coins));
+          } else {
+            haptics.light();
+            toast(strings.customer.wants(who, goodName));
+            goToShopForGood(hit.craving);
+          }
+          return;
+        }
+        const coins = tipCoins(store.game, content);
+        crowd.markRewarded(hit.id, coins);
         haptics.light();
-        gameStore.getState().tipCustomer(tipped.look);
+        store.tipCustomer(hit.look);
         return;
       }
       const lot = lotAt(e.x + scrollX.value, e.y, lotCount);
@@ -167,6 +201,16 @@ export function Street() {
     return () => registerShopAnchor(null);
   }, [scrollX, width]);
 
+  useEffect(() => {
+    registerStreetScroller((lot) => {
+      const target = Math.min(maxScroll, Math.max(0, lotX(lot) + LOT_WIDTH / 2 - width / 2));
+      cancelAnimation(scrollX);
+      if (still) scrollX.value = target;
+      else scrollX.value = withSpring(target, { damping: 20, stiffness: 180 });
+    });
+    return () => registerStreetScroller(null);
+  }, [scrollX, width, maxScroll, still]);
+
   // --- layer transforms ----------------------------------------------------
   const skyTransform = useDerivedValue(() => [{ translateX: -scrollX.value * PARALLAX.sky }]);
   const roofTransform = useDerivedValue(() => [{ translateX: -scrollX.value * PARALLAX.rooftops }]);
@@ -188,11 +232,20 @@ export function Street() {
           <Group transform={skyTransform}>
             <TiledBand art={backgrounds.bg_sky} y={0} width={width + maxScroll * PARALLAX.sky} />
           </Group>
+          {atmosphere.skyTint !== '' && (
+            <Rect x={0} y={0} width={width} height={GROUND_Y} color={atmosphere.skyTint} />
+          )}
           <Group transform={roofTransform}>
             <TiledBand art={backgrounds.bg_rooftops} y={ROOFTOPS_Y} width={width + maxScroll * PARALLAX.rooftops} />
           </Group>
+          {atmosphere.skyTint !== '' && (
+            <Rect x={0} y={ROOFTOPS_Y} width={width} height={GROUND_Y - ROOFTOPS_Y} color={atmosphere.skyTint} />
+          )}
           <Group transform={streetTransform}>
             <TiledBand art={backgrounds.bg_street} y={STREET_Y} width={fullWidth} />
+            {atmosphere.groundTint !== '' && (
+              <Rect x={0} y={GROUND_Y} width={fullWidth} height={SCENE_HEIGHT - GROUND_Y} color={atmosphere.groundTint} />
+            )}
             {Array.from({ length: lotCount }, (_, lot) => {
               const shopId = shopsByLot.get(lot);
               const owned = shopId ? game.shops[shopId] : undefined;
@@ -252,17 +305,38 @@ export function Street() {
                       </Structure>
                       {shopId && building && view && (
                         <Group transform={[{ translateX: LOT_WIDTH / 2 }, { translateY: indicatorY(building.h) }]}>
-                          <ShopIndicator view={view} clock={game.clock} />
+                          <ShopIndicator view={view} clock={game.clock} phase={phase} still={still} />
                         </Group>
                       )}
-                      {!building && !landmark && shopId && <PlotTag shopId={shopId} level={game.level} />}
+                      {shopId && building && canUpgradeShop(game, content, shopId) && (
+                        <ActionBadge
+                          x={(LOT_WIDTH + building.w) / 2 - 14}
+                          y={SHOP_BASE_Y - building.h + 14}
+                        />
+                      )}
+                      {landmarkId && landmark && canRestoreLandmark(game, content, landmarkId) && (
+                        <ActionBadge x={LOT_WIDTH / 2 + 54} y={SHOP_BASE_Y - landmark.h + 18} />
+                      )}
+                      {!building && !landmark && shopId && (
+                        <PlotTag
+                          shopId={shopId}
+                          level={game.level}
+                          affordable={canAffordShop(game, content, shopId)}
+                        />
+                      )}
                       {!building && !landmark && landmarkId && <LockTag />}
                     </>
                   )}
                 </Lot>
               );
             })}
-            <Customers customers={crowd.customers} clock={crowd.clock} />
+            <StreetDecorations
+              decor={game.decor}
+              openLots={openLots}
+              lotCount={lotCount}
+              lightsOn={atmosphere.lightsOn}
+            />
+            <Customers customers={crowd.customers} clock={crowd.clock} pantry={game.pantry} />
           </Group>
         </Canvas>
       </GestureDetector>
@@ -342,8 +416,21 @@ function LockTag() {
   return <Sprite art={ui.ui_lock} cx={LOT_WIDTH / 2} baseY={TAG_Y + ui.ui_lock.h * 0.4} scale={0.8} />;
 }
 
+/** A small circular badge indicating a shop can be upgraded or a landmark stage restored. */
+function ActionBadge({ x, y }: { x: number; y: number }) {
+  const label = '↑';
+  const labelWidth = font.measureText(label).width;
+  return (
+    <Group transform={[{ translateX: x }, { translateY: y }]}>
+      <Circle cx={0} cy={0} r={13} color={colors.ring} />
+      <Circle cx={0} cy={0} r={13} color={colors.panel} style="stroke" strokeWidth={2.5} />
+      <Text x={-labelWidth / 2} y={5} text={label} font={font} color={colors.inkOnDark} />
+    </Group>
+  );
+}
+
 /** What stands on a shop's plot before it is bought: a lock, or its price once the level is reached. */
-function PlotTag({ shopId, level }: { shopId: string; level: number }) {
+function PlotTag({ shopId, level, affordable }: { shopId: string; level: number; affordable: boolean }) {
   if (level < content.unlockLevel.shops[shopId]) return <LockTag />;
   const label = strings.number(content.shops[shopId].levels[0].cost);
   const textWidth = font.measureText(label).width;
@@ -352,25 +439,48 @@ function PlotTag({ shopId, level }: { shopId: string; level: number }) {
   const x = (LOT_WIDTH - width) / 2;
   return (
     <Group>
-      <RoundedRect x={x} y={TAG_Y - 18} width={width} height={36} r={18} color={colors.panel} />
       <RoundedRect
         x={x}
         y={TAG_Y - 18}
         width={width}
         height={36}
         r={18}
-        color={colors.cardEdge}
+        color={affordable ? colors.ring : colors.panel}
+      />
+      <RoundedRect
+        x={x}
+        y={TAG_Y - 18}
+        width={width}
+        height={36}
+        r={18}
+        color={affordable ? colors.panel : colors.cardEdge}
         style="stroke"
-        strokeWidth={2}
+        strokeWidth={affordable ? 2.5 : 2}
       />
       <Sprite art={ui.ui_coin} cx={x + 12 + coin / 2} baseY={TAG_Y + coin / 2} scale={coin / ui.ui_coin.h} />
-      <Text x={x + 12 + coin + 6} y={TAG_Y + 5} text={label} font={font} color={colors.ink} />
+      <Text
+        x={x + 12 + coin + 6}
+        y={TAG_Y + 5}
+        text={label}
+        font={font}
+        color={affordable ? colors.inkOnDark : colors.ink}
+      />
     </Group>
   );
 }
 
-/** A progress ring while baking, or a ready bubble with a count once something is done. */
-function ShopIndicator({ view, clock }: { view: ShopView; clock: number }) {
+/** A progress ring while baking, a bobbing ready bubble when done, or a gentle idle cue when empty. */
+function ShopIndicator({
+  view,
+  clock,
+  phase,
+  still,
+}: {
+  view: ShopView;
+  clock: number;
+  phase: SharedValue<number>;
+  still: boolean;
+}) {
   const start = useSharedValue(0);
   const floor = useSharedValue(clock);
   const duration = useSharedValue(1);
@@ -397,6 +507,9 @@ function ShopIndicator({ view, clock }: { view: ShopView; clock: number }) {
     // Never earlier than the last time the game saw: a clock set backwards grants no progress.
     Math.min(1, Math.max(0, (Math.max(wallClock.value, floor.value) - start.value) / duration.value)),
   );
+  const bobTransform = useDerivedValue(() => [
+    { translateY: still ? 0 : Math.sin(phase.value * Math.PI * 4) * 3.5 },
+  ]);
 
   if (view.readyCount > 0) {
     const first = view.batches.find((b) => b.status === 'ready');
@@ -405,7 +518,7 @@ function ShopIndicator({ view, clock }: { view: ShopView; clock: number }) {
     const labelWidth = font.measureText(label).width;
     // The bubble's tail takes roughly the bottom fifth, so the icon sits a little above centre.
     return (
-      <Group>
+      <Group transform={bobTransform}>
         <Sprite art={BUBBLE} cx={0} baseY={BUBBLE.h / 2} />
         {icon && <Sprite art={icon} cx={0} baseY={BUBBLE.h * 0.5 - 16} scale={30 / Math.max(icon.w, icon.h)} />}
         <Circle cx={BUBBLE.w / 2 - 6} cy={-BUBBLE.h / 2 + 6} r={11} color={colors.accent} />
@@ -420,7 +533,18 @@ function ShopIndicator({ view, clock }: { view: ShopView; clock: number }) {
     );
   }
 
-  if (!active) return null;
+  if (!active) {
+    // Subtle idle cue so empty shops are easy to spot while scrolling the street.
+    const plus = '+';
+    const plusW = font.measureText(plus).width;
+    return (
+      <Group>
+        <Circle cx={0} cy={4} r={14} color={colors.panel} />
+        <Circle cx={0} cy={4} r={14} color={colors.panelEdge} style="stroke" strokeWidth={2} />
+        <Text x={-plusW / 2} y={9} text={plus} font={font} color={colors.inkSoft} />
+      </Group>
+    );
+  }
   const icon = goodArt(content.recipes[active.batch.recipe].output);
   return (
     <Group>
