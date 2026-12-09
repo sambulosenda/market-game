@@ -86,7 +86,20 @@ export function toAnalytics(events: GameEvent[], after: GameState, content: Cont
         if (e.newLook !== undefined) add('customer_met', { look: e.newLook });
         break;
       case 'rushStarted':
-        add('market_rush_started');
+        add('market_rush_started', { ...(e.gems ? { gems: e.gems } : {}) });
+        if (e.gems) add('gems_spent', { reason: 'instant_rush', gems: e.gems });
+        break;
+      case 'orderCooldownSkipped':
+        add('gems_spent', { reason: 'skip_order_wait', gems: e.gems });
+        break;
+      case 'clubChanged':
+        add('market_club_status', { active: e.active });
+        break;
+      case 'clubGiftClaimed':
+        add('club_gift_claimed', { gems: e.gems });
+        break;
+      case 'postcardClaimed':
+        add('postcard_claimed', { postcard: e.postcard, gems: e.gems });
         break;
       case 'goodSold':
         add('good_sold', { good: e.good, qty: e.qty, coins: e.coins });

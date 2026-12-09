@@ -2,7 +2,7 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { customerArt } from '../art';
 import { content } from '../content';
-import { type CollectionSetView, collectionsWaiting, viewCollections } from '../core';
+import { type CollectionSetView, collectionsWaiting, POSTCARDS, viewCollections } from '../core';
 import { gameStore, useGame } from '../store';
 import { report } from './feedback';
 import { GoodIcon } from './GoodIcon';
@@ -11,9 +11,12 @@ import { strings } from './strings';
 import { colors, radius, space } from './theme';
 import { closeSheet, openSheet } from './uiStore';
 
-/** Opens the album. A badge counts the finished sets with a reward waiting. */
+/** Opens the album. A badge counts finished sets plus unclaimed postcards waiting. */
 export function AlbumButton() {
-  const waiting = useGame((s) => collectionsWaiting(s.game, content));
+  const waiting = useGame((s) => {
+    const unclaimedPostcards = s.game.postcards.received.filter((id) => !s.game.postcards.claimed.includes(id)).length;
+    return collectionsWaiting(s.game, content) + unclaimedPostcards;
+  });
   return (
     <PillButton
       label={strings.album.button}
@@ -38,7 +41,69 @@ export function AlbumSheet() {
       {sets.map((set) => (
         <SetPanel key={set.id} set={set} />
       ))}
+      <PostcardsPanel />
     </Sheet>
+  );
+}
+
+function PostcardsPanel() {
+  const game = useGame((s) => s.game);
+  const received = POSTCARDS.filter((p) => game.postcards.received.includes(p.id));
+  return (
+    <Panel style={styles.set}>
+      <View style={styles.head}>
+        <View style={styles.grow}>
+          <Txt variant="label" accessibilityRole="header">
+            {strings.postcards.sectionTitle}
+          </Txt>
+          <Txt variant="small" soft style={styles.tabular}>
+            {strings.have(received.length, POSTCARDS.length)}
+          </Txt>
+        </View>
+      </View>
+      {received.length === 0 ? (
+        <Txt variant="small" soft>
+          {strings.postcards.locked}
+        </Txt>
+      ) : (
+        <View style={styles.postcardsList}>
+          {received.map((p) => {
+            const note = strings.postcards.notes[p.id];
+            const portrait = customerArt(p.look, 'stand');
+            const sender = strings.customerName(p.look);
+            const claimed = game.postcards.claimed.includes(p.id);
+            return (
+              <View key={p.id} style={styles.postcardRow}>
+                {portrait && (
+                  <Image
+                    source={portrait.source}
+                    style={[styles.postcardAvatar, { width: (44 * portrait.w) / portrait.h }]}
+                    resizeMode="contain"
+                    accessible={false}
+                  />
+                )}
+                <View style={styles.grow}>
+                  <Txt variant="label">{note?.title ?? p.id}</Txt>
+                  <Txt variant="small" soft>
+                    {strings.postcards.from(sender)}
+                  </Txt>
+                  {note && <Txt variant="small">{note.body}</Txt>}
+                </View>
+                {!claimed && p.gems > 0 && (
+                  <Button
+                    small
+                    label={strings.postcards.claim}
+                    trailing={<Amount kind="gems" value={p.gems} size={16} textStyle={styles.onDark} />}
+                    haptic={false}
+                    onPress={() => report(gameStore.getState().claimPostcard(p.id), 'success')}
+                  />
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Panel>
   );
 }
 
@@ -139,6 +204,9 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
   item: { width: '25%', alignItems: 'center', gap: 2, paddingHorizontal: 2, borderRadius: radius.sm },
   customerItem: { width: '50%', alignItems: 'center', gap: 3, paddingHorizontal: space.xs, borderRadius: radius.sm },
+  postcardsList: { gap: space.md },
+  postcardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  postcardAvatar: { height: 44 },
   // Not found yet: a dark shape, so there is something to look forward to.
   missing: { tintColor: colors.disabledEdge, opacity: 0.7 },
 });

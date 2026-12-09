@@ -4,6 +4,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { customerArt } from '../art';
 import { content } from '../content';
 import { canFillOrder, type Order, orderCoins, shopForGood, viewRush } from '../core';
+import { shop } from '../purchases';
 import { gameStore, useGame } from '../store';
 import { AlbumButton } from './AlbumSheet';
 import { Bouncy } from './Bouncy';
@@ -12,6 +13,7 @@ import { DecorButton } from './DecorSheet';
 import { FairButton } from './FairSheet';
 import { report } from './feedback';
 import { setRewardOrigin } from './fx/RewardFx';
+import { ShopPillButton } from './GemShopSheet';
 import { GoodIcon } from './GoodIcon';
 import { GearIcon } from './kit/GearIcon';
 import { Amount, Button, Panel, ProgressBar, Txt } from './kit';
@@ -66,6 +68,7 @@ export function OrderBoard() {
         </Bouncy>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        <ShopPillButton />
         <FairButton />
         <DailyButton />
         <DecorButton />
@@ -76,7 +79,7 @@ export function OrderBoard() {
         'order' in slot ? (
           <OrderCard key={`o${slot.order.id}`} order={slot.order} now={now} />
         ) : (
-          <WaitingSlot key={`w${index}`} refillAt={slot.refillAt} />
+          <WaitingSlot key={`w${index}`} slotIndex={index} refillAt={slot.refillAt} />
         ),
       )}
       <Txt variant="small" soft style={styles.hint}>
@@ -141,6 +144,15 @@ function RushBar({ now }: { now: number }) {
     );
   }
 
+  const instantCost = content.economy.gems.instantRushGems;
+  const triggerInstantRush = () => {
+    if (game.wallet.gems < instantCost && shop.available) {
+      openSheet({ kind: 'gemShop' });
+      return;
+    }
+    report(gameStore.getState().instantRush(), 'success');
+  };
+
   return (
     <View style={styles.rushBox}>
       <View style={styles.rushTop}>
@@ -158,6 +170,17 @@ function RushBar({ now }: { now: number }) {
         <Txt variant="small" soft style={styles.tabular}>
           {strings.rush.charge(rush.charge, rush.chargeNeeded)}
         </Txt>
+        <Bouncy
+          accessibilityRole="button"
+          accessibilityLabel={`${strings.gems.instantRush}, ${strings.a11y.amount.gems(instantCost)}`}
+          onPress={triggerInstantRush}
+          style={styles.rushGemPill}
+        >
+          <Txt variant="small" style={styles.rushGemText}>
+            {strings.gems.instantRush}
+          </Txt>
+          <Amount kind="gems" value={instantCost} size={14} textStyle={styles.rushGemText} />
+        </Bouncy>
       </View>
       <ProgressBar progress={rush.charge / rush.chargeNeeded} color={colors.accent} height={7} />
     </View>
@@ -289,16 +312,35 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
   );
 }
 
-/** A slot left empty by a skipped order, counting down to the next one. */
-function WaitingSlot({ refillAt }: { refillAt: number }) {
+/** A slot left empty by a skipped order, counting down to the next one (with optional 1-gem instant refresh). */
+function WaitingSlot({ slotIndex, refillAt }: { slotIndex: number; refillAt: number }) {
+  const gems = useGame((s) => s.game.wallet.gems);
   const now = useNow(1000);
   const due = now >= refillAt;
+  const skipCost = content.economy.gems.skipOrderCooldownGems;
   useEffect(() => {
     if (due) gameStore.getState().refreshOrders();
   }, [due, now]);
+  const skipNow = () => {
+    if (gems < skipCost && shop.available) {
+      openSheet({ kind: 'gemShop' });
+      return;
+    }
+    report(gameStore.getState().skipOrderCooldown(slotIndex), 'success');
+  };
   return (
     <View style={styles.waiting}>
-      <Txt soft>{strings.nextOrderIn(strings.remaining(refillAt - now))}</Txt>
+      <Txt soft style={styles.grow}>
+        {strings.nextOrderIn(strings.remaining(refillAt - now))}
+      </Txt>
+      <Button
+        small
+        kind="secondary"
+        label={strings.gems.refreshOrder}
+        trailing={<Amount kind="gems" value={skipCost} size={16} />}
+        haptic={false}
+        onPress={skipNow}
+      />
     </View>
   );
 }
@@ -385,15 +427,30 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   streakTextDark: { color: colors.ink, fontSize: 11, fontWeight: '700' },
+  rushGemPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.secondary,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+  },
+  rushGemText: { fontSize: 12, fontWeight: '700', color: colors.ink },
   waiting: {
     minHeight: 64,
+    flexDirection: 'row',
     borderRadius: radius.md,
     borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: colors.panelEdge,
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: space.md,
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   hint: { textAlign: 'center', marginTop: space.xs },
 });

@@ -49,7 +49,10 @@ describe('street decorations', () => {
     const bought = ok(buyDecoration(fresh(), testContent, 'flower_boxes', T0));
     expect(bought.state.decor).toEqual(['flower_boxes']);
     expect(bought.state.wallet.coins).toBe(0);
-    expect(bought.events).toEqual([{ type: 'decorBought', decor: 'flower_boxes', coins: 20 }]);
+    expect(bought.events).toEqual([
+      { type: 'decorBought', decor: 'flower_boxes', coins: 20 },
+      { type: 'postcardReceived', postcard: 'first_decor', gems: 2 },
+    ]);
     expect(buyDecoration(bought.state, testContent, 'flower_boxes', T0)).toEqual({
       ok: false,
       reason: 'already_owned',

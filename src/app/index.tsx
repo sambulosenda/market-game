@@ -17,6 +17,7 @@ import { LevelPreviewSheet } from '@/ui/LevelPreviewSheet';
 import { LevelUpPopup } from '@/ui/LevelUpPopup';
 import { OrderBoard } from '@/ui/OrderBoard';
 import { PantrySheet } from '@/ui/PantrySheet';
+import { PostcardPopup } from '@/ui/PostcardPopup';
 import { SettingsSheet } from '@/ui/SettingsSheet';
 import { ShopSheet } from '@/ui/ShopSheet';
 import { StreetDock } from '@/ui/StreetDock';
@@ -57,6 +58,7 @@ export default function StreetScreen() {
       <CollectFx />
       <RewardFx />
       <LevelUpPopup />
+      <PostcardPopup />
       <WelcomeBack />
       <Toasts />
     </View>

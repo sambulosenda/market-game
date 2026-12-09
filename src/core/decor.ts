@@ -1,6 +1,7 @@
 import type { Content, Decoration } from '../content/schema';
 import { effectiveNow } from './clock';
-import type { ActionResult, GameState } from './types';
+import { unlockPostcard } from './stories';
+import type { ActionResult, GameEvent, GameState } from './types';
 import { spend } from './wallet';
 
 /** Every decoration the player currently owns, resolved from content. */
@@ -84,14 +85,17 @@ export function buyDecoration(state: GameState, content: Content, decorId: strin
   const t = effectiveNow(state, now);
   const wallet = spend(state.wallet, 'coins', decor.cost, 'decor_buy', t);
   if (!wallet) return { ok: false, reason: 'not_enough_coins' };
-  return {
-    ok: true,
-    state: {
-      ...state,
-      clock: t,
-      wallet,
-      decor: [...state.decor, decorId],
-    },
-    events: [{ type: 'decorBought', decor: decorId, coins: decor.cost }],
+  let next: GameState = {
+    ...state,
+    clock: t,
+    wallet,
+    decor: [...state.decor, decorId],
   };
+  const events: GameEvent[] = [{ type: 'decorBought', decor: decorId, coins: decor.cost }];
+  if (state.decor.length === 0) {
+    const unlocked = unlockPostcard(next, 'first_decor');
+    next = unlocked.state;
+    if (unlocked.event) events.push(unlocked.event);
+  }
+  return { ok: true, state: next, events };
 }

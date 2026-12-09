@@ -1,7 +1,8 @@
 import type { Content } from '../content/schema';
 import { effectiveNow } from './clock';
 import { refreshOrders } from './orders';
-import type { ActionResult, GameState } from './types';
+import { postcardForLandmark, unlockPostcard } from './stories';
+import type { ActionResult, GameEvent, GameState } from './types';
 import { spend } from './wallet';
 
 export function landmarkStage(state: GameState, landmarkId: string): number {
@@ -31,17 +32,27 @@ export function restoreLandmark(state: GameState, content: Content, landmarkId: 
     if (pantry[g.good] === 0) delete pantry[g.good];
   }
   const stage = done + 1;
-  const next: GameState = {
+  const complete = stage >= config.stages.length;
+  let next: GameState = {
     ...state,
     clock: t,
     wallet,
     pantry,
     landmarks: { ...state.landmarks, [landmarkId]: { stage } },
   };
+  const events: GameEvent[] = [{ type: 'landmarkStageRestored', landmark: landmarkId, stage, complete }];
+  if (complete) {
+    const postcardId = postcardForLandmark(landmarkId);
+    if (postcardId) {
+      const unlocked = unlockPostcard(next, postcardId);
+      next = unlocked.state;
+      if (unlocked.event) events.push(unlocked.event);
+    }
+  }
   return {
     ok: true,
     // A finished landmark can add order slots, so top the board up.
     state: refreshOrders(next, content, t),
-    events: [{ type: 'landmarkStageRestored', landmark: landmarkId, stage, complete: stage >= config.stages.length }],
+    events,
   };
 }

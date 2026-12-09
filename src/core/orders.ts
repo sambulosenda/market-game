@@ -7,7 +7,7 @@ import { addXp } from './levels';
 import { nextRandom, pickWeighted } from './rng';
 import { chargeRush } from './rush';
 import type { ActionResult, GameEvent, GameState, Order, OrderSlot } from './types';
-import { earn } from './wallet';
+import { earn, spend } from './wallet';
 
 /** The row of a by-level table that applies at `level`: the last one whose minLevel is not above it. */
 function rowFor<T extends { minLevel: number }>(rows: T[], level: number): T {
@@ -189,7 +189,7 @@ export function fillOrder(state: GameState, content: Content, orderId: number, n
   };
   const charged = chargeRush(paid, content, t, 1, true);
   const fairPts = specialActive ? content.economy.fair.points.specialOrder : content.economy.fair.points.order;
-  const faired = recordFairPoints(charged, fairPts);
+  const faired = recordFairPoints(charged, fairPts, content);
   const counted = recordDaily(recordDaily(faired, 'fill_orders', 1), 'earn_coins', coins);
   const levelled = addXp(counted, content, order.xp, t);
   const filledEvent: GameEvent = {
@@ -216,5 +216,22 @@ export function skipOrder(state: GameState, content: Content, orderId: number, n
     ok: true,
     state: refreshOrders({ ...state, clock: t, orders: { ...state.orders, slots } }, content, t),
     events: [{ type: 'orderSkipped', orderId, refillAt }],
+  };
+}
+
+/** Spends gems to refill a waiting order slot immediately with a fresh order. */
+export function skipOrderCooldown(state: GameState, content: Content, index: number, now: number): ActionResult {
+  const slot = state.orders.slots[index];
+  const t = effectiveNow(state, now);
+  if (!slot || 'order' in slot || slot.refillAt <= t) return { ok: false, reason: 'slot_not_waiting' };
+  const cost = content.economy.gems.skipOrderCooldownGems;
+  const wallet = spend(state.wallet, 'gems', cost, 'skip_order_wait', t);
+  if (!wallet) return { ok: false, reason: 'not_enough_gems' };
+  const slots = [...state.orders.slots];
+  slots[index] = { refillAt: t };
+  return {
+    ok: true,
+    state: refreshOrders({ ...state, clock: t, wallet, orders: { ...state.orders, slots } }, content, t),
+    events: [{ type: 'orderCooldownSkipped', slotIndex: index, gems: cost }],
   };
 }

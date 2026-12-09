@@ -87,7 +87,17 @@
     "extraQueueSlotCosts": [
       15,
       40
-    ]
+    ],
+    "skipOrderCooldownGems": 1,
+    "instantRushGems": 3
+  },
+  "club": {
+    "entitlementId": "market_club",
+    "extraQueueSlots": 1,
+    "dailyGems": 5,
+    "rushChargeDiscount": 1,
+    "fairPointBonusPercent": 50,
+    "fairGemMultiplier": 2
   },
   "tips": {
     "base": 1,
@@ -307,28 +317,60 @@
   },
   "products": [
     {
+      "id": "marketstreet.club_annual",
+      "gems": 0,
+      "coins": 0,
+      "once": false,
+      "kind": "subscription",
+      "period": "annual",
+      "badge": "annual"
+    },
+    {
+      "id": "marketstreet.club_monthly",
+      "gems": 0,
+      "coins": 0,
+      "once": false,
+      "kind": "subscription",
+      "period": "monthly"
+    },
+    {
       "id": "marketstreet.starter_bundle",
       "gems": 120,
       "coins": 1000,
-      "once": true
+      "once": true,
+      "kind": "bundle",
+      "badge": "starter"
+    },
+    {
+      "id": "marketstreet.baker_bundle",
+      "gems": 300,
+      "coins": 5000,
+      "once": true,
+      "kind": "bundle",
+      "badge": "best_value"
     },
     {
       "id": "marketstreet.gems_small",
       "gems": 50,
       "coins": 0,
-      "once": false
+      "once": false,
+      "kind": "pack"
     },
     {
       "id": "marketstreet.gems_medium",
       "gems": 150,
       "coins": 0,
-      "once": false
+      "once": false,
+      "kind": "pack",
+      "badge": "popular"
     },
     {
       "id": "marketstreet.gems_large",
       "gems": 350,
       "coins": 0,
-      "once": false
+      "once": false,
+      "kind": "pack",
+      "badge": "best_value"
     }
   ]
 }

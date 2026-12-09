@@ -31,6 +31,8 @@ export type UiState = {
   sheet: SheetState;
   /** Shown one at a time, oldest first. */
   levelUps: LevelUp[];
+  /** Milestone townsperson postcards waiting to be read, oldest first. */
+  postcards: string[];
   toasts: Toast[];
 };
 
@@ -40,6 +42,7 @@ const MAX_TOASTS = 2;
 export const uiStore = createStore<UiState>()(() => ({
   sheet: null,
   levelUps: [],
+  postcards: [],
   toasts: [],
 }));
 
@@ -57,6 +60,16 @@ export function queueLevelUp(levelUp: LevelUp) {
 
 export function dismissLevelUp() {
   uiStore.setState({ levelUps: uiStore.getState().levelUps.slice(1) });
+}
+
+export function queuePostcard(id: string) {
+  const current = uiStore.getState().postcards;
+  if (current.includes(id)) return;
+  uiStore.setState({ postcards: [...current, id] });
+}
+
+export function dismissPostcard() {
+  uiStore.setState({ postcards: uiStore.getState().postcards.slice(1) });
 }
 
 let nextToastId = 1;

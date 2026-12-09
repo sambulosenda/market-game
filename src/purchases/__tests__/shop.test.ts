@@ -103,4 +103,34 @@ describe('gem shop', () => {
     fail = false;
     expect(await t.shop.load()).toEqual([{ id: 'gems', price: '£1.99' }]);
   });
+
+  it('activates and syncs Market Club subscriptions through entitlements', async () => {
+    let club = false;
+    let listener: ((active: boolean) => void) | null = null;
+    const shop = createShop({
+      backend: {
+        products: async () => [{ id: 'club_annual', price: '£29.99' }],
+        buy: async () => 'bought',
+        owned: async () => [],
+        checkEntitlement: async () => club,
+        onEntitlementChange: (cb) => {
+          listener = cb;
+        },
+      },
+      productIds: () => ['club_annual'],
+      isSubscription: (id) => id === 'club_annual',
+      grant: () => false,
+      setSubscriptionActive: (active) => {
+        club = active;
+      },
+      restore: () => [],
+    });
+
+    expect(await shop.syncEntitlement()).toBe(false);
+    expect(await shop.buy('club_annual')).toBe('bought');
+    expect(club).toBe(true);
+    expect(await shop.restore()).toEqual(['subscription']);
+    listener!(false);
+    expect(club).toBe(false);
+  });
 });

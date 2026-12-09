@@ -6,7 +6,7 @@
  */
 import type { GoodQty, Level } from '../content/schema';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** One batch in a shop's queue. Timers are timestamps, never tickers. */
 export type Batch = {
@@ -48,7 +48,11 @@ export type TransactionReason =
   | 'sell_good'
   | 'craving'
   | 'decor_buy'
-  | 'fair_milestone';
+  | 'fair_milestone'
+  | 'club_gift'
+  | 'skip_order_wait'
+  | 'instant_rush'
+  | 'postcard';
 
 /** One change to the wallet. `amount` is negative for spending. */
 export type Transaction = {
@@ -104,6 +108,20 @@ export type FairState = {
   claimed: number[];
   /** Total weekly Fair Ribbons earned across all weeks. */
   ribbons: number;
+};
+
+export type ClubState = {
+  /** True while the RevenueCat Market Club entitlement is active. */
+  active: boolean;
+  /** Local day the daily Club gem gift was last claimed, or null. */
+  lastGiftDay: number | null;
+};
+
+export type PostcardsState = {
+  /** Milestone postcards unlocked by growing the street. */
+  received: string[];
+  /** Postcards whose keepsake gems have been claimed. */
+  claimed: string[];
 };
 
 /** A slot on the order board holds an order, or is empty until `refillAt`. */
@@ -169,6 +187,10 @@ export type GameState = {
   decor: string[];
   /** Recurring weekly Market Fair progress and earned ribbons. */
   fair: FairState;
+  /** Market Club VIP subscription entitlement state. */
+  club: ClubState;
+  /** Townsperson milestone postcards received and claimed. */
+  postcards: PostcardsState;
   /** State of the random number generator, so order generation can be replayed. */
   rng: number;
 };
@@ -191,9 +213,14 @@ export type GameEvent =
   /** `newLook` is set the first time a customer with that look tips or is served, when they join the album. */
   | { type: 'customerTipped'; coins: number; newLook?: number }
   | { type: 'customerServed'; good: string; coins: number; newLook?: number }
-  | { type: 'rushStarted'; endsAt: number }
+  | { type: 'rushStarted'; endsAt: number; gems?: number }
   | { type: 'decorBought'; decor: string; coins: number }
   | { type: 'fairMilestoneClaimed'; index: number; coins: number; gems: number; ribbon: boolean }
+  | { type: 'clubChanged'; active: boolean }
+  | { type: 'clubGiftClaimed'; gems: number }
+  | { type: 'postcardReceived'; postcard: string; gems: number }
+  | { type: 'postcardClaimed'; postcard: string; gems: number }
+  | { type: 'orderCooldownSkipped'; slotIndex: number; gems: number }
   | { type: 'collectionSetClaimed'; set: string; gems: number }
   | { type: 'purchaseGranted'; product: string; gems: number; coins: number }
   | { type: 'timerSkipped'; shop: string; batchId: number; gems: number }
@@ -233,6 +260,8 @@ export type FailReason =
   | 'rush_already_active'
   | 'unknown_decor'
   | 'unknown_milestone'
-  | 'milestone_not_done';
+  | 'milestone_not_done'
+  | 'club_not_active'
+  | 'slot_not_waiting';
 
 export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: FailReason };

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { analytics } from '../analytics';
 import { audio } from '../audio';
 import { notifier } from '../notify';
+import { shop } from '../purchases';
 import { gameStore } from '../store';
 
 /**
@@ -17,12 +18,14 @@ export function useAppLifecycle() {
     analytics.start();
     audio.start();
     gameStore.getState().resume();
+    void shop.syncEntitlement();
     void notifier.clear();
     let previous = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active' && previous !== 'active') {
         audio.resume();
         gameStore.getState().resume();
+        void shop.syncEntitlement();
         void notifier.clear();
       }
       if (next === 'background') {

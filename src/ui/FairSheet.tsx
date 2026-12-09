@@ -2,7 +2,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { content } from '../content';
 import { fairWaiting, viewFair } from '../core';
+import { shop } from '../purchases';
 import { gameStore, useGame } from '../store';
+import { Bouncy } from './Bouncy';
 import { report } from './feedback';
 import { Amount, Button, Panel, PillButton, ProgressBar, Sheet, Txt, Well } from './kit';
 import { goToShop } from './navigation';
@@ -66,6 +68,24 @@ export function FairSheet() {
         </Txt>
       </Well>
 
+      {game.club.active ? (
+        <Well style={styles.clubActive}>
+          <Txt variant="small" style={styles.ribbon}>
+            {strings.gemShop.club.fairActive}
+          </Txt>
+        </Well>
+      ) : shop.available ? (
+        <Bouncy
+          accessibilityRole="button"
+          onPress={() => openSheet({ kind: 'gemShop' })}
+          style={styles.clubUpsell}
+        >
+          <Txt variant="small" style={styles.clubUpsellText}>
+            {strings.gemShop.club.fairUpsell} ›
+          </Txt>
+        </Bouncy>
+      ) : null}
+
       {fair.milestones.map((m) => (
         <Panel key={m.index} style={[styles.milestone, m.reached && !m.claimed && styles.milestoneReady]}>
           <View style={styles.grow}>
@@ -104,6 +124,15 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ['tabular-nums'] },
   summary: { padding: space.md, gap: space.sm },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  clubActive: { padding: space.sm, alignItems: 'center' },
+  clubUpsell: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+  },
+  clubUpsellText: { color: colors.inkOnDark, fontWeight: '700' },
   milestone: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   milestoneReady: { borderColor: colors.ring, backgroundColor: colors.panel },
   rewards: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },

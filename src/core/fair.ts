@@ -49,12 +49,15 @@ export function refreshFair(state: GameState, content: Content, now: number, tim
   };
 }
 
-/** Adds Fair points to the current week's total (no-op before the first weekly refresh). */
-export function recordFairPoints(state: GameState, amount: number): GameState {
+/** Adds Fair points to the current week's total (Market Club boosts points earned). */
+export function recordFairPoints(state: GameState, amount: number, content?: Content): GameState {
   if (amount <= 0 || state.fair.week < 0) return state;
+  const bonus =
+    state.club.active && content ? 1 + content.economy.club.fairPointBonusPercent / 100 : 1;
+  const gained = Math.ceil(amount * bonus);
   return {
     ...state,
-    fair: { ...state.fair, points: state.fair.points + amount },
+    fair: { ...state.fair, points: state.fair.points + gained },
   };
 }
 
@@ -88,6 +91,7 @@ export function viewFair(state: GameState, content: Content, now: number, timezo
   const week = state.fair.week >= 0 ? state.fair.week : localWeek(t, timezoneOffsetMin);
   const theme = fairThemeForWeek(content, week);
   const bonusGems = decorFairBonusGems(state, content);
+  const clubGemMult = state.club.active ? content.economy.club.fairGemMultiplier : 1;
   const list = content.economy.fair.milestones;
   const milestones: FairMilestoneView[] = list.map((m, index) => {
     const isFinal = index === list.length - 1;
@@ -95,7 +99,7 @@ export function viewFair(state: GameState, content: Content, now: number, timezo
       index,
       points: m.points,
       coins: m.coinsPerLevel * state.level,
-      gems: m.gems + (isFinal ? bonusGems : 0),
+      gems: m.gems * clubGemMult + (isFinal ? bonusGems : 0),
       isFinal,
       reached: state.fair.points >= m.points,
       claimed: state.fair.claimed.includes(index),
@@ -134,8 +138,9 @@ export function claimFairMilestone(
 
   const t = effectiveNow(state, now);
   const isFinal = index === list.length - 1;
+  const clubGemMult = state.club.active ? content.economy.club.fairGemMultiplier : 1;
   const coins = milestone.coinsPerLevel * state.level;
-  const gems = milestone.gems + (isFinal ? decorFairBonusGems(state, content) : 0);
+  const gems = milestone.gems * clubGemMult + (isFinal ? decorFairBonusGems(state, content) : 0);
   let wallet = state.wallet;
   if (coins > 0) wallet = earn(wallet, 'coins', coins, 'fair_milestone', t);
   if (gems > 0) wallet = earn(wallet, 'gems', gems, 'fair_milestone', t);

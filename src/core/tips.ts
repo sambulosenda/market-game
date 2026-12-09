@@ -65,7 +65,7 @@ export function serveCustomer(
     pantry,
     wallet: earn(state.wallet, 'coins', coins, 'craving', t),
   };
-  const charged = recordFairPoints(chargeRush(paid, content, t, 1, false), content.economy.fair.points.craving);
+  const charged = recordFairPoints(chargeRush(paid, content, t, 1, false), content.economy.fair.points.craving, content);
   return {
     ok: true,
     state: charged,

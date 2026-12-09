@@ -9,9 +9,11 @@ import {
   buyShop,
   cancelBatch,
   claimCalendarGift,
+  claimClubGift,
   claimCollectionSet,
   claimDailyGoal,
   claimFairMilestone,
+  claimPostcard,
   collect,
   collectAll,
   createInitialState,
@@ -21,6 +23,7 @@ import {
   type GameEvent,
   type GameState,
   grantPurchase,
+  instantRush,
   pause,
   refreshDaily,
   refreshFair,
@@ -31,7 +34,9 @@ import {
   sellGood,
   serializeSave,
   serveCustomer,
+  setClubActive,
   skipOrder,
+  skipOrderCooldown,
   skipTimer,
   startBatch,
   tipCustomer,
@@ -67,10 +72,20 @@ export type GameStore = {
   sellGood(goodId: string, qty?: number): FailReason | null;
   /** Activates Market Rush once charged. */
   activateRush(): FailReason | null;
+  /** Spends gems to start Market Rush immediately. */
+  instantRush(): FailReason | null;
+  /** Spends gems to refresh a waiting order slot immediately. */
+  skipOrderCooldown(slotIndex: number): FailReason | null;
   /** Buys a street decoration for coins. */
   buyDecoration(decorId: string): FailReason | null;
   /** Claims a reached milestone in this week's Market Fair. */
   claimFairMilestone(index: number): FailReason | null;
+  /** Updates Market Club subscription status from RevenueCat. */
+  setClubActive(active: boolean): void;
+  /** Claims today's Market Club daily gem gift. */
+  claimClubGift(): FailReason | null;
+  /** Claims keepsake gems from a received milestone postcard. */
+  claimPostcard(id: string): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -188,8 +203,16 @@ export function createGameStore({
       upgradePantry: () => apply(upgradePantry(get().game, content, now())),
       sellGood: (goodId, qty = 1) => apply(sellGood(get().game, content, goodId, qty, now())),
       activateRush: () => apply(activateRush(get().game, content, now())),
+      instantRush: () => apply(instantRush(get().game, content, now())),
+      skipOrderCooldown: (slotIndex) => apply(skipOrderCooldown(get().game, content, slotIndex, now())),
       buyDecoration: (decorId) => apply(buyDecoration(get().game, content, decorId, now())),
       claimFairMilestone: (index) => apply(claimFairMilestone(get().game, content, index, now())),
+      setClubActive: (active) => void apply(setClubActive(get().game, active, now())),
+      claimClubGift: () => {
+        const t = now();
+        return apply(claimClubGift(get().game, content, t, timezoneOffsetMin(t)));
+      },
+      claimPostcard: (id) => apply(claimPostcard(get().game, id, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {

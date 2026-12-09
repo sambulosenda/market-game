@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
 import { type Content, DAILY_GOAL_KINDS } from '../content/schema';
+import { NO_CLUB } from './club';
 import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
 import { NO_FAIR } from './fair';
 import { NO_RUSH } from './rush';
+import { NO_POSTCARDS } from './stories';
 import { reconcile } from './state';
 import { type GameState, SAVE_VERSION } from './types';
 
@@ -64,6 +66,11 @@ export const MIGRATIONS: Migration[] = [
     from: 7,
     migrate: (save) => ({ ...save, decor: [], fair: NO_FAIR }),
   },
+  {
+    // Version 9 added Market Club subscriptions and townsperson milestone postcards.
+    from: 8,
+    migrate: (save) => ({ ...save, club: NO_CLUB, postcards: NO_POSTCARDS }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -122,6 +129,10 @@ const saveSchema = z.object({
           'craving',
           'decor_buy',
           'fair_milestone',
+          'club_gift',
+          'skip_order_wait',
+          'instant_rush',
+          'postcard',
         ]),
         balance: z.number().int(),
       }),
@@ -163,6 +174,14 @@ const saveSchema = z.object({
     points: z.number().int().nonnegative(),
     claimed: z.array(z.number().int().nonnegative()),
     ribbons: z.number().int().nonnegative(),
+  }),
+  club: z.object({
+    active: z.boolean(),
+    lastGiftDay: z.number().int().nullable(),
+  }),
+  postcards: z.object({
+    received: z.array(z.string()),
+    claimed: z.array(z.string()),
   }),
   rng: z.number().int().nonnegative(),
 });

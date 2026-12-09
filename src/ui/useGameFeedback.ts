@@ -5,7 +5,7 @@ import { content } from '../content';
 import { onGameEvents } from '../store';
 import { haptics } from './haptics';
 import { strings } from './strings';
-import { closeSheet, queueLevelUp, toast } from './uiStore';
+import { closeSheet, queueLevelUp, queuePostcard, toast } from './uiStore';
 
 /** Turns game events into interface news: level-ups queue their pop-up, a new mastery star is announced, a bought shop closes its sheet. */
 export function useGameFeedback() {
@@ -38,6 +38,9 @@ export function useGameFeedback() {
           if (event.type === 'fairMilestoneClaimed' && event.ribbon) {
             toast(strings.fair.ribbonWon);
             haptics.success();
+          }
+          if (event.type === 'postcardReceived') {
+            queuePostcard(event.postcard);
           }
           if (event.type === 'rushStarted') {
             const { speedPercent, coinPercent } = content.economy.rush;

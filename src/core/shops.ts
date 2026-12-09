@@ -1,6 +1,7 @@
 import type { Content } from '../content/schema';
 import { effectiveNow } from './clock';
-import type { ActionResult, GameState } from './types';
+import { postcardForShop, unlockPostcard } from './stories';
+import type { ActionResult, GameEvent, GameState } from './types';
 import { spend } from './wallet';
 
 /** The coins the shop's next level costs, or null at its top level. */
@@ -18,11 +19,20 @@ export function buyShop(state: GameState, content: Content, shopId: string, now:
   const t = effectiveNow(state, now);
   const wallet = spend(state.wallet, 'coins', config.levels[0].cost, 'buy_shop', t);
   if (!wallet) return { ok: false, reason: 'not_enough_coins' };
-  return {
-    ok: true,
-    state: { ...state, clock: t, wallet, shops: { ...state.shops, [shopId]: { level: 1, queue: [] } } },
-    events: [{ type: 'shopBought', shop: shopId }],
+  let next: GameState = {
+    ...state,
+    clock: t,
+    wallet,
+    shops: { ...state.shops, [shopId]: { level: 1, queue: [] } },
   };
+  const events: GameEvent[] = [{ type: 'shopBought', shop: shopId }];
+  const postcardId = postcardForShop(shopId);
+  if (postcardId) {
+    const unlocked = unlockPostcard(next, postcardId);
+    next = unlocked.state;
+    if (unlocked.event) events.push(unlocked.event);
+  }
+  return { ok: true, state: next, events };
 }
 
 /**

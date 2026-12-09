@@ -187,14 +187,32 @@ export const economySchema = z.strictObject({
         gems: z.number().int().nonnegative(),
         coins: z.number().int().nonnegative(),
         once: z.boolean(),
+        kind: z.enum(['bundle', 'pack', 'subscription']).default('pack'),
+        /** Optional merchandising badge (e.g. 'popular', 'best_value', 'starter'). */
+        badge: z.enum(['starter', 'popular', 'best_value', 'annual']).optional(),
+        /** For subscriptions: billing cadence shown on the paywall. */
+        period: z.enum(['monthly', 'annual']).optional(),
       }),
     )
     .refine((list) => new Set(list.map((p) => p.id)).size === list.length, { message: 'product ids must be unique' }),
+  /** Market Club VIP membership perks (backed by a RevenueCat entitlement). */
+  club: z.strictObject({
+    entitlementId: z.string().min(1),
+    extraQueueSlots: z.number().int().nonnegative(),
+    dailyGems: z.number().int().nonnegative(),
+    rushChargeDiscount: z.number().int().nonnegative(),
+    fairPointBonusPercent: z.number().nonnegative().max(200),
+    fairGemMultiplier: z.number().int().min(1).max(5),
+  }),
   gems: z.strictObject({
     /** Finishing a baking batch costs one gem for each of these minutes left, rounded up. */
     skipMinutesPerGem: z.number().positive(),
     /** The gems each extra queue slot costs, in order. Its length is how many a shop can have. */
     extraQueueSlotCosts: z.array(z.number().int().positive()).max(3),
+    /** Gems to skip a waiting order cooldown immediately. */
+    skipOrderCooldownGems: z.number().int().positive().default(1),
+    /** Gems to trigger Market Rush immediately when not yet charged. */
+    instantRushGems: z.number().int().positive().default(3),
   }),
   /** A walking customer's tip = `base` + `perLevel` times the player's level, rounded down. Craving sales pay `cravingMultiplier` × value. */
   tips: z.strictObject({

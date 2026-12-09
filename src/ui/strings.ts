@@ -198,7 +198,10 @@ export const strings = {
       `The ${shop.toLowerCase()} will hold one more thing in its queue, for good, for ${gems} ${plural(gems, 'gem', 'gems')}.`,
     spend: 'Spend',
     keep: 'Keep my gems',
+    getGems: 'Get gems',
     short: (have: number) => `You have ${have} ${plural(have, 'gem', 'gems')}.`,
+    refreshOrder: 'Now',
+    instantRush: 'Rush now',
   },
 
   // Daily goals and the gift calendar
@@ -248,23 +251,104 @@ export const strings = {
     deleteConfirm: 'Delete everything',
   },
 
-  // The gem shop
+  // The gem shop & Market Club
   gemShop: {
-    title: 'Gem shop',
-    subtitle: 'Gems finish timers and add queue slots',
+    button: 'Shop',
+    title: 'Market shop',
+    subtitle: 'Support Market Street & save time',
     loading: 'Opening the shop…',
     unreachable: 'The shop cannot be reached right now. Check your connection and try again.',
     bundle: 'Starter bundle',
     pack: 'Gems',
+    products: {
+      'marketstreet.starter_bundle': 'Starter bundle',
+      'marketstreet.baker_bundle': 'Master Baker bundle',
+      'marketstreet.gems_small': 'Handful of gems',
+      'marketstreet.gems_medium': 'Pouch of gems',
+      'marketstreet.gems_large': 'Chest of gems',
+      'marketstreet.club_monthly': 'Monthly Club',
+      'marketstreet.club_annual': 'Annual Club',
+    } as Record<string, string>,
+    badges: {
+      starter: 'Best starter deal',
+      popular: 'Most popular',
+      best_value: 'Best value',
+      annual: 'Save 50%',
+    },
+    club: {
+      title: 'Market Club',
+      activeTitle: 'Market Club active',
+      tagline: 'Cozy VIP perks for your whole street',
+      perks: (slots: number, dailyGems: number, fairMult: number, fairBonus: number) => [
+        `+${slots} free queue slot in every shop`,
+        `+${dailyGems} daily gems to claim every day`,
+        `${fairMult}× Weekly Fair gems & +${fairBonus}% Fair points`,
+        'Faster Market Rush charging on every streak',
+      ],
+      monthly: 'Monthly',
+      annual: 'Annual',
+      claimDaily: (gems: number) => `Claim +${gems} daily gems`,
+      claimedToday: 'Daily Club gems claimed ✓',
+      fairUpsell: 'Market Club members earn 2× Fair gems & +50% points',
+      fairActive: 'Market Club active: 2× Fair gems & +50% points ✓',
+      joined: 'Welcome to Market Club! Your street perks are active.',
+      legal: 'Subscriptions renew automatically unless cancelled in your App Store / Google Play settings at least 24 hours before renewal.',
+    },
+    sectionBundles: 'Special bundles',
+    sectionPacks: 'Gem packs',
     once: 'One per player',
     owned: 'Owned',
     thanks: 'Thank you! Your purchase has been added.',
     failed: 'The purchase did not go through. You have not been charged.',
-    note: 'Everything in the game can be earned by playing. Purchases only save time.',
+    note: 'Everything in the game can be earned by playing. Purchases support our tiny studio and save time.',
     restore: 'Restore purchases',
     restored: 'Your purchases have been restored.',
     nothingToRestore: 'There was nothing to restore.',
     restoreFailed: 'Purchases could not be restored. Try again later.',
+  },
+
+  // Milestone townsperson postcards
+  postcards: {
+    sectionTitle: 'Postcards',
+    badge: 'New postcard!',
+    from: (name: string) => `From ${name}`,
+    keep: (gems: number) => (gems > 0 ? `Keep postcard (+${gems} gems)` : 'Keep postcard'),
+    claim: 'Claim',
+    locked: 'Keep growing your street to receive more postcards.',
+    notes: {
+      dairy_opened: {
+        title: 'Fresh milk on the lane!',
+        body: 'Nothing beats fresh butter right next to the bakery. I already told half the neighbourhood to queue up!',
+      },
+      fountain_restored: {
+        title: 'Water in the square again',
+        body: 'I brought my sketchbook as soon as I heard the fountain running. Market Street is starting to feel magical.',
+      },
+      flowers_opened: {
+        title: 'Petals down the pavement',
+        body: 'The whole street smells like lavender and fresh roses now. You have turned this little corner into my favourite place.',
+      },
+      first_decor: {
+        title: 'Looking proper festive!',
+        body: 'Spotted your new street decor on my walk over for cake. The neighbours have not stopped smiling all morning.',
+      },
+      preserves_opened: {
+        title: 'Jars glowing in the window',
+        body: 'Strawberry jam, honey, and marmalade lined up like jewels! Save a jar of lemon curd for me next batch.',
+      },
+      clocktower_restored: {
+        title: 'Right on the chime',
+        body: 'For the first time all year I caught the 8:15 without sprinting. Thank you for bringing the old clock back to life!',
+      },
+      cafe_opened: {
+        title: 'Coffee & morning scones',
+        body: 'Sitting by the café window with a warm latte feels like home. Here is to many more cosy mornings on Market Street!',
+      },
+      bandstand_restored: {
+        title: 'Music on Market Street',
+        body: 'Forty years ago I baked my first loaf across from this bandstand. Hearing music fill the square again brings a tear to my eye.',
+      },
+    } as Record<string, { title: string; body: string }>,
   },
 
   // The album of goods and customers
@@ -321,6 +405,8 @@ export const strings = {
     rush_not_ready: 'Fill more orders to charge Market Rush.',
     rush_already_active: 'Market Rush is already active.',
     milestone_not_done: 'Earn more Fair points to unlock that reward.',
+    club_not_active: 'Join Market Club to claim daily Club gems.',
+    slot_not_waiting: 'That order slot is already ready.',
   } as Partial<Record<FailReason, string>>,
   failOther: 'That did not work. Try again.',
 
@@ -370,6 +456,8 @@ export const strings = {
       affordable > 0 ? `Street decor, ${affordable} ready to buy` : 'Street decor',
     fairButton: (waiting: number) =>
       waiting > 0 ? `Market Fair, ${waiting} ${plural(waiting, 'reward', 'rewards')} to claim` : 'Market Fair',
+    shopButton: (waiting: number) =>
+      waiting > 0 ? 'Market shop, daily Club gems ready to claim' : 'Market shop',
     lockedRecipe: (name: string, why: string) => `${name}, locked. ${why}`,
     need: (name: string, owned: number, needed: number) => `${name}, have ${owned}, need ${needed}`,
     orderItem: (name: string, qty: number, owned: number) => `${qty} ${name}, you have ${owned}`,

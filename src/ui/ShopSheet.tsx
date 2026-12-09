@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { ui } from '../art';
 import { content, type Recipe } from '../content';
+import { shop as gemShop } from '../purchases';
 import {
   demandMap,
   type GameState,
@@ -28,7 +29,7 @@ import { strings } from './strings';
 import { colors, radius, space, TAP } from './theme';
 import { targetIds } from './tutorial/steps';
 import { Target, useTargetRef } from './tutorial/targets';
-import { closeSheet, toast } from './uiStore';
+import { closeSheet, openSheet, toast } from './uiStore';
 import { useNow } from './useNow';
 
 const recipesOf = (shopId: string) => Object.values(content.recipes).filter((r) => r.shop === shopId);
@@ -245,18 +246,28 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
           onClose={() => setConfirming(null)}
           footer={
             <>
-              <Button
-                label={strings.gems.spend}
-                accessibilityLabel={`${strings.gems.spend}, ${strings.a11y.amount.gems(confirmCost)}`}
-                trailing={<Amount kind="gems" value={confirmCost} size={18} textStyle={styles.onDark} />}
-                disabled={game.wallet.gems < confirmCost}
-                haptic={false}
-                onPress={() => {
-                  const store = gameStore.getState();
-                  report(confirming === 'skip' ? store.skipTimer(shopId) : store.buyQueueSlot(shopId), 'success');
-                  setConfirming(null);
-                }}
-              />
+              {game.wallet.gems < confirmCost && gemShop.available ? (
+                <Button
+                  label={strings.gems.getGems}
+                  onPress={() => {
+                    setConfirming(null);
+                    openSheet({ kind: 'gemShop' });
+                  }}
+                />
+              ) : (
+                <Button
+                  label={strings.gems.spend}
+                  accessibilityLabel={`${strings.gems.spend}, ${strings.a11y.amount.gems(confirmCost)}`}
+                  trailing={<Amount kind="gems" value={confirmCost} size={18} textStyle={styles.onDark} />}
+                  disabled={game.wallet.gems < confirmCost}
+                  haptic={false}
+                  onPress={() => {
+                    const store = gameStore.getState();
+                    report(confirming === 'skip' ? store.skipTimer(shopId) : store.buyQueueSlot(shopId), 'success');
+                    setConfirming(null);
+                  }}
+                />
+              )}
               <Button kind="secondary" label={strings.gems.keep} onPress={() => setConfirming(null)} />
             </>
           }

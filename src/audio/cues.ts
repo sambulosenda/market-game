@@ -22,6 +22,7 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'masteryStarEarned':
     case 'collectionSetClaimed':
     case 'fairMilestoneClaimed':
+    case 'postcardClaimed':
     case 'purchaseGranted':
       return 'fanfare';
     case 'rushStarted':
@@ -39,8 +40,14 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'goodSold':
     case 'dailyGoalClaimed':
     case 'calendarGiftClaimed':
+    case 'clubGiftClaimed':
+    case 'orderCooldownSkipped':
     case 'timerSkipped':
       return 'coin';
+    case 'clubChanged':
+      return event.active ? 'fanfare' : null;
+    case 'postcardReceived':
+      return null;
     case 'batchCollected':
       return 'collect';
     case 'batchStarted':

@@ -111,7 +111,15 @@ export const testContent = loadContent({
       },
     },
     notifications: { quietStartHour: 21, quietEndHour: 9, maxPerDay: 2, minGapMinutes: 60 },
-    gems: { skipMinutesPerGem: 2, extraQueueSlotCosts: [3, 6] },
+    gems: { skipMinutesPerGem: 2, extraQueueSlotCosts: [3, 6], skipOrderCooldownGems: 1, instantRushGems: 3 },
+    club: {
+      entitlementId: 'market_club',
+      extraQueueSlots: 1,
+      dailyGems: 5,
+      rushChargeDiscount: 1,
+      fairPointBonusPercent: 50,
+      fairGemMultiplier: 2,
+    },
     tips: { base: 1, perLevel: 0.5, cravingMultiplier: 1.8 },
     rush: { chargeNeeded: 4, streakWindowSec: 300, durationSec: 180, speedPercent: 25, coinPercent: 15 },
     decorations: [
@@ -134,8 +142,10 @@ export const testContent = loadContent({
     },
     collections: { goodsSetGems: 4, customerLooks: 3, customerSetGems: 6 },
     products: [
-      { id: 'test.bundle', gems: 20, coins: 100, once: true },
-      { id: 'test.gems', gems: 10, coins: 0, once: false },
+      { id: 'test.club_annual', gems: 0, coins: 0, once: false, kind: 'subscription', period: 'annual', badge: 'annual' },
+      { id: 'test.club_monthly', gems: 0, coins: 0, once: false, kind: 'subscription', period: 'monthly' },
+      { id: 'test.bundle', gems: 20, coins: 100, once: true, kind: 'bundle', badge: 'starter' },
+      { id: 'test.gems', gems: 10, coins: 0, once: false, kind: 'pack' },
     ],
     mastery: { starsAt: [3, 6, 10], speedPercentPerStar: 10 },
     daily: {

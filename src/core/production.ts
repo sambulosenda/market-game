@@ -21,9 +21,13 @@ export function shopLevelConfig(content: Content, shopId: string, shop: ShopStat
   return levels[Math.min(Math.max(shop.level, 1), levels.length) - 1];
 }
 
-/** How many batches the shop's queue holds: its level's slots plus any bought with gems. */
-export function shopQueueSize(content: Content, shopId: string, shop: ShopState): number {
-  return shopLevelConfig(content, shopId, shop).queueSize + (shop.extraSlots ?? 0);
+/** How many batches the shop's queue holds: its level's slots plus gem slots and Market Club bonus. */
+export function shopQueueSize(content: Content, shopId: string, shop: ShopState, clubActive = false): number {
+  return (
+    shopLevelConfig(content, shopId, shop).queueSize +
+    (shop.extraSlots ?? 0) +
+    (clubActive ? content.economy.club.extraQueueSlots : 0)
+  );
 }
 
 /** How long a batch takes at a shop level. `speed` is every other multiplier together, 1 with none. */
@@ -67,7 +71,8 @@ export function startBatch(
   if (recipe.shop !== shopId) return { ok: false, reason: 'wrong_shop' };
   if (!recipeAvailable(state, content, recipeId)) return { ok: false, reason: 'recipe_locked' };
   const level = shopLevelConfig(content, shopId, shop);
-  if (shop.queue.length >= shopQueueSize(content, shopId, shop)) return { ok: false, reason: 'queue_full' };
+  if (shop.queue.length >= shopQueueSize(content, shopId, shop, state.club.active))
+    return { ok: false, reason: 'queue_full' };
   if (!hasInputs(state, content, recipeId)) return { ok: false, reason: 'missing_inputs' };
 
   const t = effectiveNow(state, now);
@@ -135,7 +140,7 @@ export function collect(state: GameState, content: Content, shopId: string, now:
   const queue = shop.queue.filter((b) => !taken.includes(b));
   const collectedState: GameState = { ...after, clock: t, pantry, shops: { ...state.shops, [shopId]: { ...shop, queue } } };
   const faired = isFairFeaturedShop(state, content, shopId)
-    ? recordFairPoints(collectedState, taken.length * content.economy.fair.points.themedGood)
+    ? recordFairPoints(collectedState, taken.length * content.economy.fair.points.themedGood, content)
     : collectedState;
   return {
     ok: true,
@@ -250,7 +255,7 @@ export type ShopView = {
 export function viewShop(state: GameState, content: Content, shopId: string, now: number): ShopView {
   const shop = state.shops[shopId];
   const t = effectiveNow(state, now);
-  const queueSize = shopQueueSize(content, shopId, shop);
+  const queueSize = shopQueueSize(content, shopId, shop, state.club.active);
   const batches = shop.queue.map((batch): BatchView => {
     const endsAt = batchEndsAt(batch);
     if (endsAt <= t) return { batch, status: 'ready', progress: 1, endsAt };

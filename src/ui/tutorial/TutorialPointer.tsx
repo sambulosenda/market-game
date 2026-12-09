@@ -63,13 +63,13 @@ export function TutorialPointer() {
   const game = useGame((s) => s.game);
   const popupOpen = useGame((s) => s.welcomeBack !== null);
   const sheet = useStore(uiStore, (s) => s.sheet);
-  const levelUp = useStore(uiStore, (s) => s.levelUps.length > 0);
+  const modalOpen = useStore(uiStore, (s) => s.levelUps.length > 0 || s.postcards.length > 0);
   const now = useNow(300);
   const still = useReduceMotion();
   const layer = useRef<React.ComponentRef<typeof View>>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
 
-  const target = tutorialTarget({ game, content, now, sheet, popupOpen: popupOpen || levelUp });
+  const target = tutorialTarget({ game, content, now, sheet, popupOpen: popupOpen || modalOpen });
   const key = target ? (target.kind === 'lot' ? `lot:${target.shop}` : target.id) : null;
 
   // Find the target again a few times a second: the street scrolls and sheets slide.

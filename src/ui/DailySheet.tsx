@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { content } from '../content';
-import { type DailyGoal, msUntilNextDay, viewCalendar } from '../core';
+import { canClaimClubGift, type DailyGoal, msUntilNextDay, viewCalendar } from '../core';
 import { gameStore, useGame } from '../store';
 import { report } from './feedback';
 import { Amount, Button, Panel, ProgressBar, Sheet, Txt, Well } from './kit';
@@ -21,6 +21,8 @@ export function DailySheet() {
   const { goals, bonusClaimed } = game.daily;
   const claimedGoals = goals.filter((g) => g.claimed).length;
   const bonus = content.economy.daily.allGoalsGems;
+  const clubGiftReady = canClaimClubGift(game, now, offset);
+  const clubGems = content.economy.club.dailyGems;
 
   return (
     <Sheet
@@ -28,6 +30,26 @@ export function DailySheet() {
       subtitle={strings.daily.newIn(strings.remaining(msUntilNextDay(now, offset)))}
       onClose={closeSheet}
     >
+      {game.club.active && (
+        <Panel style={styles.clubRow}>
+          <View style={styles.grow}>
+            <Txt variant="label">{strings.gemShop.club.activeTitle}</Txt>
+            <Txt variant="small" soft>
+              {clubGiftReady ? strings.gemShop.club.claimDaily(clubGems) : strings.gemShop.club.claimedToday}
+            </Txt>
+          </View>
+          <Button
+            small
+            label={clubGiftReady ? strings.daily.claim : strings.daily.claimed}
+            trailing={
+              clubGiftReady ? <Amount kind="gems" value={clubGems} size={18} textStyle={styles.onDark} /> : undefined
+            }
+            disabled={!clubGiftReady}
+            haptic={false}
+            onPress={() => report(gameStore.getState().claimClubGift(), 'success')}
+          />
+        </Panel>
+      )}
       {goals.map((goal, index) => (
         <GoalRow key={goal.kind} goal={goal} index={index} />
       ))}
@@ -127,6 +149,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: space.xs },
   tabular: { fontVariant: ['tabular-nums'] },
   goal: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  clubRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderColor: colors.ring, backgroundColor: colors.panel },
   claimed: { color: colors.good },
   onDark: { color: colors.inkOnDark },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
