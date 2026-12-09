@@ -73,6 +73,9 @@ export function StreetDock() {
     };
   }).filter((item): item is NonNullable<typeof item> => item !== null);
 
+  // Skip the dock on Level 1 when there is only one visible lot and nothing ready to bulk-collect.
+  if (totalReady === 0 && lots.length <= 1) return null;
+
   return (
     <ScrollView
       horizontal

@@ -8,6 +8,7 @@ import { RewardFx } from '@/ui/fx/RewardFx';
 import { Hud } from '@/ui/Hud';
 import { Toasts } from '@/ui/kit';
 import { AlbumSheet } from '@/ui/AlbumSheet';
+import { BottomNav } from '@/ui/BottomNav';
 import { CartSheet } from '@/ui/CartSheet';
 import { DailySheet } from '@/ui/DailySheet';
 import { DecorSheet } from '@/ui/DecorSheet';
@@ -39,11 +40,12 @@ export default function StreetScreen() {
   const sheet = useStore(uiStore, (s) => s.sheet);
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
         <Hud />
         <Street />
         <StreetDock />
         <OrderBoard />
+        <BottomNav />
       </SafeAreaView>
       {sheet?.kind === 'shop' && <ShopSheet key={sheet.id} shopId={sheet.id} />}
       {sheet?.kind === 'landmark' && <LandmarkSheet key={sheet.id} landmarkId={sheet.id} />}

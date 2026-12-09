@@ -66,11 +66,20 @@ export const strings = {
   orders: 'Orders',
   fill: 'Fill',
   skip: 'Skip',
+  skipConfirm: 'Skip?',
   specialOrder: 'Special',
   specialOrderBy: (name: string) => `${name}'s Special`,
   orderReady: 'Ready to fill',
   nextOrderIn: (time: string) => `New order in ${time}`,
-  ordersHint: 'Tap any item to jump to its shop. Fill orders to charge Market Rush.',
+  ordersHint: 'Tap any missing item to open its shop. Tap neighbours on the street for tips.',
+  guide: {
+    bake: (shop: string) => `Tap the ${shop} above to start baking.`,
+    collect: (shop: string) => `Ready to pick up! Tap the ${shop} to collect.`,
+    fill: 'Order ready — tap Fill below to earn coins and XP!',
+    waiting: 'Baking now. Tap neighbours walking on the street for bonus coins.',
+    buySecond: (shop: string) => `Enough coins! Swipe right to open the ${shop}.`,
+    meetNeighbours: 'Tip: tap neighbours on the street to serve cravings and collect tips.',
+  },
 
   // Market Rush & Streaks
   rush: {
@@ -155,19 +164,23 @@ export const strings = {
   // Live 2-hour Market Forecast surges
   forecast: {
     sweet_tooth: {
-      title: 'Sweet Tooth Hour',
+      title: 'Sweet Tooth',
+      short: (percent: number) => `+${percent}% cravings`,
       desc: (percent: number) => `Street cravings pay +${percent}% coins`,
     },
     busy_cobblestones: {
-      title: 'Busy Cobblestones',
+      title: 'Busy Street',
+      short: (mult: number, hearts: number) => `${mult}× tips · +${hearts} ♥`,
       desc: (mult: number, hearts: number) => `${mult}× street tips & +${hearts} extra Friendship heart`,
     },
     fair_festival: {
-      title: 'Fair Festival Hour',
+      title: 'Fair Hour',
+      short: (pts: number) => `+${pts} Fair pts`,
       desc: (pts: number) => `+${pts} bonus Weekly Fair points per order`,
     },
     rush_hour: {
-      title: 'Market Rush Hour',
+      title: 'Rush Hour',
+      short: (speed: number, coins: number) => `+${speed}% speed · +${coins}% coins`,
       desc: (speed: number, coins: number) => `Market Rush gains +${speed}% speed & +${coins}% coins`,
     },
   },
@@ -335,8 +348,8 @@ export const strings = {
 
   // The gem shop & Market Club
   gemShop: {
-    button: 'Shop',
-    title: 'Market shop',
+    button: 'Club',
+    title: 'Market Club & Shop',
     subtitle: 'Support Market Street & save time',
     loading: 'Opening the shop…',
     unreachable: 'The shop cannot be reached right now. Check your connection and try again.',
@@ -553,6 +566,9 @@ export const strings = {
     orderItem: (name: string, qty: number, owned: number) => `${qty} ${name}, you have ${owned}`,
     fillOrder: (coins: number, xp: number) => `Fill order for ${coins} coins and ${xp} XP`,
     skipOrder: 'Skip this order',
+    skipOrderConfirm: 'Tap again to skip this order and wait for a new one',
+    bottomNav: 'Street menu',
+    forecastBanner: (title: string, desc: string, time: string) => `${title}: ${desc}. ${time} left.`,
     cost: (coins: number) => `costs ${coins} ${plural(coins, 'coin', 'coins')}`,
   },
 };

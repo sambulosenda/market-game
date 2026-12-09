@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { testContent } from '../../core/__tests__/fixtures';
+import { T0, testContent } from '../../core/__tests__/fixtures';
+import { createInitialState } from '../../core';
 import { levelUpLines } from '../levelUp';
 import { failText, strings } from '../strings';
 import { closeSheet, dismissLevelUp, openSheet, queueLevelUp, toast, uiStore } from '../uiStore';
+import { visibleFeatures } from '../unlocks';
 
 const none = { shops: [], recipes: [], landmarks: [] };
 
@@ -79,5 +81,59 @@ describe('ui store', () => {
     expect(uiStore.getState().toasts.map((t) => t.text)).toEqual(['No coins', 'Third']);
     timers.forEach((fn) => fn());
     expect(uiStore.getState().toasts).toEqual([]);
+  });
+});
+
+describe('progressive feature visibility', () => {
+  it('keeps Level 1 focused on goals and club until the player progresses', () => {
+    const lv1 = createInitialState(testContent, T0, 5);
+    expect(visibleFeatures(lv1, testContent)).toEqual({
+      goals: true,
+      club: true,
+      rush: false,
+      cart: false,
+      album: false,
+      forecast: false,
+      fair: false,
+      decor: false,
+    });
+  });
+
+  it('reveals rush, cart, and album at Level 2 and forecast, fair, and decor at Level 3', () => {
+    const base = createInitialState(testContent, T0, 5);
+    expect(visibleFeatures({ ...base, level: 2 }, testContent)).toEqual({
+      goals: true,
+      club: true,
+      rush: true,
+      cart: true,
+      album: true,
+      forecast: false,
+      fair: false,
+      decor: false,
+    });
+    expect(visibleFeatures({ ...base, level: 3 }, testContent)).toEqual({
+      goals: true,
+      club: true,
+      rush: true,
+      cart: true,
+      album: true,
+      forecast: true,
+      fair: true,
+      decor: true,
+    });
+  });
+
+  it('never hides a feature the player already has progress in', () => {
+    const base = createInitialState(testContent, T0, 5);
+    const v = visibleFeatures(
+      {
+        ...base,
+        fair: { ...base.fair, points: 4 },
+        decor: ['bunting'],
+      },
+      testContent,
+    );
+    expect(v.fair).toBe(true);
+    expect(v.decor).toBe(true);
   });
 });

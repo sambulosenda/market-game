@@ -1,36 +1,75 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import { customerArt } from '../art';
 import { content } from '../content';
-import { canFillOrder, currentForecast, type Order, orderCoins, shopForGood, viewRush } from '../core';
+import {
+  canFillOrder,
+  currentForecast,
+  type GameState,
+  type Order,
+  orderCoins,
+  pantrySpace,
+  shopForGood,
+  viewRush,
+  viewShop,
+} from '../core';
 import { shop } from '../purchases';
 import { gameStore, useGame } from '../store';
-import { AlbumButton } from './AlbumSheet';
 import { Bouncy } from './Bouncy';
-import { CartButton } from './CartSheet';
-import { DailyButton } from './DailyButton';
-import { DecorButton } from './DecorSheet';
-import { FairButton } from './FairSheet';
 import { report } from './feedback';
 import { setRewardOrigin } from './fx/RewardFx';
-import { ShopPillButton } from './GemShopSheet';
 import { GoodIcon } from './GoodIcon';
-import { GearIcon } from './kit/GearIcon';
 import { Amount, Button, Panel, ProgressBar, Txt } from './kit';
+import { GearIcon } from './kit/GearIcon';
 import { goToShopForGood } from './navigation';
 import { strings } from './strings';
 import { colors, radius, space, TAP } from './theme';
-import { targetIds } from './tutorial/steps';
+import { targetIds, tutorialDone } from './tutorial/steps';
 import { Target } from './tutorial/targets';
-import { openSheet } from './uiStore';
+import { openSheet, toast } from './uiStore';
+import { visibleFeatures } from './unlocks';
 import { useNow } from './useNow';
 
-/** The order board: Market Rush bar plus every open order (fillable and special orders first). */
+/** Pick a single helpful one-line tip for new players so they never wonder what to tap next. */
+function nextStepHint(game: GameState, now: number): string | null {
+  if (!tutorialDone(game, content)) {
+    const starter = Object.values(content.shops).find((s) => s.startsOwned && game.shops[s.id]);
+    const second = Object.values(content.shops)
+      .filter((s) => !s.startsOwned)
+      .sort((a, b) => content.unlockLevel.shops[a.id] - content.unlockLevel.shops[b.id])[0];
+    if (!starter || !second) return null;
+
+    const canBuySecond =
+      game.level >= content.unlockLevel.shops[second.id] && game.wallet.coins >= second.levels[0].cost;
+    if (canBuySecond) return strings.guide.buySecond(second.name);
+
+    const hasFillable = game.orders.slots.some((slot) => 'order' in slot && canFillOrder(game, slot.order));
+    if (hasFillable) return strings.guide.fill;
+
+    const view = viewShop(game, content, starter.id, now);
+    if (view.readyCount > 0 && pantrySpace(game, content) > 0) {
+      return strings.guide.collect(starter.name);
+    }
+    if (view.batches.length < view.queueSize) {
+      return strings.guide.bake(starter.name);
+    }
+    return strings.guide.waiting;
+  }
+
+  // Once the 2nd shop is open, gently introduce tapping neighbours if they haven't tried it yet.
+  if (game.album.customers.length === 0) {
+    return strings.guide.meetNeighbours;
+  }
+  return null;
+}
+
+/** The order board: slim header, progressive status strips, and every open order (fillable & special first). */
 export function OrderBoard() {
   const game = useGame((s) => s.game);
   const slots = game.orders.slots;
   const now = useNow(1000);
+  const visible = visibleFeatures(game, content);
 
   // Refresh when any timed special order expires.
   const hasExpiredSpecial = slots.some((s) => 'order' in s && !!s.order.special && s.order.special.expiresAt <= now);
@@ -51,6 +90,8 @@ export function OrderBoard() {
       .sort((a, b) => rank(a.slot) - rank(b.slot) || a.index - b.index);
   }, [slots, game]);
 
+  const guide = nextStepHint(game, now);
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
       <View style={styles.head}>
@@ -65,19 +106,21 @@ export function OrderBoard() {
           style={styles.gear}
           hitSlop={6}
         >
-          <GearIcon />
+          <GearIcon size={22} />
         </Bouncy>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
-        <ShopPillButton />
-        <CartButton />
-        <FairButton />
-        <DailyButton />
-        <DecorButton />
-        <AlbumButton />
-      </ScrollView>
-      <ForecastStrip now={now} />
-      <RushBar now={now} />
+
+      {guide && (
+        <View style={styles.guide}>
+          <Txt variant="small" style={styles.guideText}>
+            {guide}
+          </Txt>
+        </View>
+      )}
+
+      {visible.forecast && <ForecastStrip now={now} />}
+      {visible.rush && <RushBar now={now} />}
+
       {ordered.map(({ slot, index }) =>
         'order' in slot ? (
           <OrderCard key={`o${slot.order.id}`} order={slot.order} now={now} />
@@ -92,39 +135,52 @@ export function OrderBoard() {
   );
 }
 
-/** Live 2-hour Market Forecast surge banner. */
+/** Compact single-line 2-hour Market Forecast surge pill. Tap for full details. */
 function ForecastStrip({ now }: { now: number }) {
   const f = currentForecast(content, now);
   const cfg = content.economy.forecast;
   const info =
     f.kind === 'sweet_tooth'
-      ? { title: strings.forecast.sweet_tooth.title, desc: strings.forecast.sweet_tooth.desc(cfg.cravingBonusPercent) }
+      ? {
+          title: strings.forecast.sweet_tooth.title,
+          short: strings.forecast.sweet_tooth.short(cfg.cravingBonusPercent),
+          desc: strings.forecast.sweet_tooth.desc(cfg.cravingBonusPercent),
+        }
       : f.kind === 'busy_cobblestones'
         ? {
             title: strings.forecast.busy_cobblestones.title,
+            short: strings.forecast.busy_cobblestones.short(cfg.tipMultiplier, cfg.extraFriendshipHearts),
             desc: strings.forecast.busy_cobblestones.desc(cfg.tipMultiplier, cfg.extraFriendshipHearts),
           }
         : f.kind === 'fair_festival'
-          ? { title: strings.forecast.fair_festival.title, desc: strings.forecast.fair_festival.desc(cfg.extraFairPoints) }
+          ? {
+              title: strings.forecast.fair_festival.title,
+              short: strings.forecast.fair_festival.short(cfg.extraFairPoints),
+              desc: strings.forecast.fair_festival.desc(cfg.extraFairPoints),
+            }
           : {
               title: strings.forecast.rush_hour.title,
+              short: strings.forecast.rush_hour.short(cfg.rushExtraSpeedPercent, cfg.rushExtraCoinPercent),
               desc: strings.forecast.rush_hour.desc(cfg.rushExtraSpeedPercent, cfg.rushExtraCoinPercent),
             };
+  const timeLeft = strings.remaining(f.remainingMs);
   return (
-    <View style={styles.forecast}>
-      <View style={styles.forecastHead}>
-        <Txt variant="small" style={styles.forecastTitle}>
-          {info.title}
-        </Txt>
-        <View style={styles.grow} />
-        <Txt variant="small" soft style={styles.tabular}>
-          {strings.remaining(f.remainingMs)}
-        </Txt>
-      </View>
-      <Txt variant="small" soft>
-        {info.desc}
+    <Bouncy
+      accessibilityRole="button"
+      accessibilityLabel={strings.a11y.forecastBanner(info.title, info.desc, timeLeft)}
+      onPress={() => toast(`${info.title}: ${info.desc}`)}
+      style={styles.forecast}
+    >
+      <Txt variant="small" style={styles.forecastTitle} numberOfLines={1}>
+        {info.title}
       </Txt>
-    </View>
+      <Txt variant="small" soft style={styles.forecastShort} numberOfLines={1}>
+        · {info.short}
+      </Txt>
+      <Txt variant="small" soft style={styles.tabular}>
+        {timeLeft}
+      </Txt>
+    </Bouncy>
   );
 }
 
@@ -221,7 +277,7 @@ function RushBar({ now }: { now: number }) {
           <Amount kind="gems" value={instantCost} size={14} textStyle={styles.rushGemText} />
         </Bouncy>
       </View>
-      <ProgressBar progress={rush.charge / rush.chargeNeeded} color={colors.accent} height={7} />
+      <ProgressBar progress={rush.charge / rush.chargeNeeded} color={colors.accent} height={6} />
     </View>
   );
 }
@@ -229,12 +285,20 @@ function RushBar({ now }: { now: number }) {
 function OrderCard({ order, now }: { order: Order; now: number }) {
   const game = useGame((s) => s.game);
   const card = useRef<React.ComponentRef<typeof View>>(null);
+  const [confirmSkip, setConfirmSkip] = useState(false);
   const canFill = canFillOrder(game, order);
   const coins = orderCoins(game, content, order, now);
   const special = order.special && order.special.expiresAt > now ? order.special : null;
   const vipLook = 1 + (order.id % content.economy.collections.customerLooks);
   const vipPortrait = special ? customerArt(vipLook, 'stand') : undefined;
   const vipName = strings.customerName(vipLook);
+
+  // Reset inline skip confirmation after 3 seconds so an idle tap stays safe.
+  useEffect(() => {
+    if (!confirmSkip) return;
+    const timer = setTimeout(() => setConfirmSkip(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmSkip]);
 
   const fill = () => {
     const run = () => report(gameStore.getState().fillOrder(order.id), 'success');
@@ -245,6 +309,15 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
       setRewardOrigin({ x: x + w / 2, y: y + h / 2 });
       run();
     });
+  };
+
+  const onPressSkip = () => {
+    if (!confirmSkip) {
+      setConfirmSkip(true);
+      return;
+    }
+    setConfirmSkip(false);
+    report(gameStore.getState().skipOrder(order.id));
   };
 
   return (
@@ -296,7 +369,7 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
                   }
                   onPress={() => goToShopForGood(item.good)}
                 >
-                  <GoodIcon good={item.good} size={36} />
+                  <GoodIcon good={item.good} size={34} />
                   <View style={styles.itemText}>
                     <Txt variant="label" numberOfLines={1}>
                       {name}
@@ -309,7 +382,7 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
                         {strings.have(Math.min(owned, 999), item.qty)}
                       </Txt>
                       {missing && shopName && (
-                        <Txt variant="small" soft numberOfLines={1}>
+                        <Txt variant="small" style={styles.shopLink} numberOfLines={1}>
                           · {shopName} ›
                         </Txt>
                       )}
@@ -321,18 +394,22 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
           </View>
           <View style={styles.side}>
             <View style={styles.reward}>
-              <Amount kind="coins" value={coins} size={18} />
-              <Amount kind="xp" value={order.xp} size={18} />
-              {special && special.gems > 0 && <Amount kind="gems" value={special.gems} size={18} />}
+              <Amount kind="coins" value={coins} size={17} />
+              <Amount kind="xp" value={order.xp} size={17} />
+              {special && special.gems > 0 && <Amount kind="gems" value={special.gems} size={17} />}
             </View>
             <View style={styles.actions}>
-              <Button
-                small
-                kind="secondary"
-                label={strings.skip}
-                accessibilityLabel={strings.a11y.skipOrder}
-                onPress={() => report(gameStore.getState().skipOrder(order.id))}
-              />
+              <Bouncy
+                accessibilityRole="button"
+                accessibilityLabel={confirmSkip ? strings.a11y.skipOrderConfirm : strings.a11y.skipOrder}
+                onPress={onPressSkip}
+                style={[styles.skipButton, confirmSkip && styles.skipConfirm]}
+                hitSlop={4}
+              >
+                <Txt variant="small" style={[styles.skipText, confirmSkip && styles.skipConfirmText]}>
+                  {confirmSkip ? strings.skipConfirm : strings.skip}
+                </Txt>
+              </Bouncy>
               <Target id={targetIds.fill(order.id)}>
                 <Button
                   small
@@ -386,19 +463,27 @@ function WaitingSlot({ slotIndex, refillAt }: { slotIndex: number; refillAt: num
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.page },
-  list: { padding: space.lg, gap: space.sm },
+  list: { paddingHorizontal: space.md, paddingTop: space.xs + 2, paddingBottom: space.lg, gap: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 2 },
   grow: { flex: 1 },
   gear: {
-    width: TAP,
-    height: TAP,
-    borderRadius: TAP / 2,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.well,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { gap: space.sm },
+  guide: {
+    backgroundColor: colors.secondary,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+  },
+  guideText: { color: colors.ink, fontWeight: '600' },
+  card: { padding: space.sm + 2, gap: space.xs },
   cardReady: { borderColor: colors.ring, backgroundColor: colors.panel },
   cardSpecial: { borderColor: colors.primary },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
@@ -419,39 +504,57 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   pillOnDark: { color: colors.inkOnDark, fontSize: 11, fontWeight: '700' },
-  cardBody: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  items: { flex: 1, gap: space.sm },
+  cardBody: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  items: { flex: 1, gap: space.xs + 2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   itemText: { flex: 1 },
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shopLink: { color: colors.primary, fontWeight: '600' },
   tabular: { fontVariant: ['tabular-nums'] },
-  side: { alignItems: 'flex-end', gap: space.sm },
+  side: { alignItems: 'flex-end', gap: space.xs + 2 },
   reward: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.sm },
-  actions: { flexDirection: 'row', gap: space.sm },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  skipButton: {
+    minHeight: TAP,
+    paddingHorizontal: space.sm + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.well,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipConfirm: {
+    backgroundColor: colors.panel,
+    borderWidth: 1.5,
+    borderColor: colors.bad,
+  },
+  skipText: { color: colors.inkSoft, fontWeight: '600' },
+  skipConfirmText: { color: colors.bad, fontWeight: '700' },
   rushBox: {
     backgroundColor: colors.panel,
     borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.panelEdge,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    paddingVertical: space.xs + 2,
     gap: space.xs,
   },
   forecast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.secondary,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.cardEdge,
     paddingHorizontal: space.md,
-    paddingVertical: space.xs + 2,
-    gap: 1,
+    paddingVertical: space.xs + 1,
   },
-  forecastHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   forecastTitle: { fontWeight: '700', color: colors.ink },
+  forecastShort: { flex: 1 },
   rushReady: {
     backgroundColor: colors.primary,
     borderColor: colors.primaryEdge,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
   },
   rushActive: {
     backgroundColor: colors.good,
@@ -482,7 +585,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: space.sm,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: radius.pill,
     backgroundColor: colors.secondary,
     borderWidth: 1,
@@ -490,7 +593,7 @@ const styles = StyleSheet.create({
   },
   rushGemText: { fontSize: 12, fontWeight: '700', color: colors.ink },
   waiting: {
-    minHeight: 64,
+    minHeight: 58,
     flexDirection: 'row',
     borderRadius: radius.md,
     borderWidth: 2,
@@ -500,7 +603,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.sm,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    paddingVertical: space.xs + 2,
   },
   hint: { textAlign: 'center', marginTop: space.xs },
 });
