@@ -6,7 +6,7 @@
  */
 import type { GoodQty, Level } from '../content/schema';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** One batch in a shop's queue. Timers are timestamps, never tickers. */
 export type Batch = {
@@ -52,7 +52,11 @@ export type TransactionReason =
   | 'club_gift'
   | 'skip_order_wait'
   | 'instant_rush'
-  | 'postcard';
+  | 'postcard'
+  | 'friendship_reward'
+  | 'cart_gift'
+  | 'cart_deal'
+  | 'fresh_bonus';
 
 /** One change to the wallet. `amount` is negative for spending. */
 export type Transaction = {
@@ -124,6 +128,22 @@ export type PostcardsState = {
   claimed: string[];
 };
 
+export type FriendshipState = {
+  /** Hearts earned per townsperson look (`"1"`..`"8"`). */
+  hearts: Record<string, number>;
+  /** Highest friendship level reward claimed per townsperson look (`"1"`..`"8"`). */
+  claimedLevel: Record<string, number>;
+};
+
+export type CartState = {
+  /** Local day the daily Market Cart was generated for, or -1 before first setup. */
+  day: number;
+  /** Whether today's free daily mystery gift has been claimed. */
+  claimedFree: boolean;
+  /** Indices of daily deals bought today. */
+  boughtDeals: number[];
+};
+
 /** A slot on the order board holds an order, or is empty until `refillAt`. */
 export type OrderSlot = { order: Order } | { refillAt: number };
 
@@ -191,6 +211,10 @@ export type GameState = {
   club: ClubState;
   /** Townsperson milestone postcards received and claimed. */
   postcards: PostcardsState;
+  /** Townsperson friendship hearts and claimed milestone levels. */
+  friendship: FriendshipState;
+  /** Daily Market Cart (traveling merchant) offers and free mystery box. */
+  cart: CartState;
   /** State of the random number generator, so order generation can be replayed. */
   rng: number;
 };
@@ -199,6 +223,7 @@ export type GameEvent =
   | { type: 'batchStarted'; shop: string; recipe: string; batchId: number; endsAt: number }
   | { type: 'batchCancelled'; shop: string; recipe: string; batchId: number }
   | { type: 'batchCollected'; shop: string; good: string; qty: number }
+  | { type: 'freshBaked'; shop: string; count: number; coins: number }
   | { type: 'masteryStarEarned'; good: string; stars: number }
   | { type: 'orderFilled'; orderId: number; coins: number; xp: number; gems?: number; special?: boolean }
   | { type: 'orderSkipped'; orderId: number; refillAt: number }
@@ -220,6 +245,10 @@ export type GameEvent =
   | { type: 'clubGiftClaimed'; gems: number }
   | { type: 'postcardReceived'; postcard: string; gems: number }
   | { type: 'postcardClaimed'; postcard: string; gems: number }
+  | { type: 'friendshipLevelUp'; look: number; level: number }
+  | { type: 'friendshipRewardClaimed'; look: number; level: number; gems: number }
+  | { type: 'cartGiftClaimed'; coins: number; gems: number }
+  | { type: 'cartDealBought'; dealIndex: number; good: string }
   | { type: 'orderCooldownSkipped'; slotIndex: number; gems: number }
   | { type: 'collectionSetClaimed'; set: string; gems: number }
   | { type: 'purchaseGranted'; product: string; gems: number; coins: number }
@@ -262,6 +291,9 @@ export type FailReason =
   | 'unknown_milestone'
   | 'milestone_not_done'
   | 'club_not_active'
-  | 'slot_not_waiting';
+  | 'slot_not_waiting'
+  | 'nothing_needed'
+  | 'unknown_deal'
+  | 'reward_not_ready';
 
 export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: FailReason };

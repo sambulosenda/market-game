@@ -88,10 +88,12 @@ export function Customers({
   customers,
   clock,
   pantry,
+  besties,
 }: {
   customers: Customer[];
   clock: SharedValue<number>;
   pantry: Record<string, number>;
+  besties?: Set<number>;
 }) {
   return (
     <>
@@ -101,6 +103,7 @@ export function Customers({
           customer={customer}
           clock={clock}
           canServe={!!customer.craving && (pantry[customer.craving] ?? 0) > 0}
+          bestie={besties?.has(customer.look) ?? false}
         />
       ))}
     </>
@@ -111,10 +114,12 @@ function CustomerSprite({
   customer,
   clock,
   canServe,
+  bestie,
 }: {
   customer: Customer;
   clock: SharedValue<number>;
   canServe: boolean;
+  bestie: boolean;
 }) {
   const stand = customerArt(customer.look, 'stand');
   const step = customerArt(customer.look, 'step');
@@ -194,6 +199,12 @@ function CustomerSprite({
             strokeWidth={1.5}
           />
         </Group>
+        {bestie && (
+          <Group>
+            <Circle cx={-12} cy={-54} r={5.5} color={colors.primary} />
+            <Circle cx={-12} cy={-54} r={5.5} color={colors.panel} style="stroke" strokeWidth={1.5} />
+          </Group>
+        )}
       </Group>
       {cravingIcon && customer.tippedAt === null && (
         <Group transform={cravingTransform} opacity={cravingOpacity}>

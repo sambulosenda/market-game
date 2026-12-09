@@ -42,6 +42,17 @@ export function useGameFeedback() {
           if (event.type === 'postcardReceived') {
             queuePostcard(event.postcard);
           }
+          if (event.type === 'freshBaked') {
+            toast(strings.freshBaked(event.coins));
+          }
+          if (event.type === 'friendshipLevelUp') {
+            toast(strings.friendship.levelUp(strings.customerName(event.look), event.level));
+            haptics.success();
+          }
+          if (event.type === 'cartGiftClaimed') {
+            toast(strings.cart.giftOpened(event.coins, event.gems));
+            haptics.success();
+          }
           if (event.type === 'rushStarted') {
             const { speedPercent, coinPercent } = content.economy.rush;
             toast(strings.rush.started(speedPercent, coinPercent));

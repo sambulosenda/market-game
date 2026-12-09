@@ -1,8 +1,10 @@
 import type { Content } from '../content/schema';
+import { NO_CART } from './cart';
 import { NO_CLUB } from './club';
 import { NO_ALBUM, reconcileAlbum } from './collections';
 import { NO_DAILY } from './daily';
 import { NO_FAIR } from './fair';
+import { NO_FRIENDSHIP } from './friendship';
 import { refreshOrders } from './orders';
 import { NO_RUSH } from './rush';
 import { NO_POSTCARDS, POSTCARDS } from './stories';
@@ -38,6 +40,8 @@ export function createInitialState(content: Content, now: number, seed: number =
     fair: NO_FAIR,
     club: NO_CLUB,
     postcards: NO_POSTCARDS,
+    friendship: NO_FRIENDSHIP,
+    cart: NO_CART,
     purchased: [],
     rng: seed >>> 0,
   };
@@ -111,6 +115,8 @@ export function reconcile(state: GameState, content: Content): GameState {
       received: [...new Set(state.postcards.received.filter((id) => POSTCARDS.some((p) => p.id === id)))],
       claimed: [...new Set(state.postcards.claimed.filter((id) => POSTCARDS.some((p) => p.id === id)))],
     },
+    friendship: state.friendship,
+    cart: state.cart,
     // A product the content no longer has stays recorded, so it is never given twice if it returns.
     purchased: [...new Set(state.purchased)],
     daily,

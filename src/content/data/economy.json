@@ -99,6 +99,26 @@
     "fairPointBonusPercent": 50,
     "fairGemMultiplier": 2
   },
+  "friendship": {
+    "heartsPerLevel": [3, 10, 22, 40, 65],
+    "points": { "tip": 1, "craving": 3, "specialOrder": 5 },
+    "gemsPerLevel": [1, 2, 3, 4, 6],
+    "bestieLevel": 3,
+    "bestieTipBonusPercent": 50
+  },
+  "cart": {
+    "freeCoinsPerLevel": 12,
+    "freeGems": 1,
+    "goodCoinMultiplier": 1.1,
+    "gemBundleQty": 2,
+    "gemBundleCost": 2,
+    "tradeGoodsQty": 3,
+    "tradeGems": 2
+  },
+  "freshBaked": {
+    "windowSec": 20,
+    "bonusCoins": 2
+  },
   "tips": {
     "base": 1,
     "perLevel": 0.5,

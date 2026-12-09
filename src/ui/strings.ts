@@ -30,8 +30,10 @@ export const strings = {
   // Shop sheet
   shopLevel: (level: number, max: number) => `Level ${level} of ${max}`,
   queue: (used: number, size: number) => `Queue ${used}/${size}`,
+  queueNeeded: 'Queue needed',
   collect: (n: number) => (n === 1 ? 'Collect 1' : `Collect ${n}`),
   collectAll: (n: number) => `Collect all (${n})`,
+  freshBaked: (coins: number) => `Fresh out of the oven! +${coins} bonus coins!`,
   queueFull: 'The queue is full. Collect something to make room.',
   queueCancelHint: 'Tap an up-next slot to cancel and return its ingredients.',
   batchCancelled: 'Removed from queue. Ingredients returned.',
@@ -143,6 +145,35 @@ export const strings = {
     nextUp: (nextLevel: number) => `Coming at Level ${nextLevel}`,
     streetStats: (decorOwned: number, decorTotal: number, ribbons: number) =>
       `Decor: ${decorOwned}/${decorTotal} · ${strings.fair.ribbons(ribbons)}`,
+  },
+
+  // Townsperson friendship levels
+  friendship: {
+    titles: ['Acquaintance', 'Neighbor', 'Regular', 'Bestie', 'Close Friend', 'Beloved'],
+    level: (lv: number, title: string) => `♥ Lv ${lv} · ${title}`,
+    hearts: (n: number, next: number) => `${n}/${next} ♥`,
+    maxed: 'Max friendship ♥',
+    bestiePerk: (percent: number) => `Bestie · +${percent}% tips`,
+    claim: 'Claim',
+    levelUp: (name: string, lv: number) => `${name} reached Friendship Lv ${lv}! Check Album for gems.`,
+  },
+
+  // Daily Market Cart (traveling merchant)
+  cart: {
+    button: 'Cart',
+    title: 'Market cart',
+    newIn: (time: string) => `Fresh stock in ${time}`,
+    freeTitle: 'Daily mystery gift',
+    freeClubNote: 'Market Club bonus: +1 extra gem!',
+    claimFree: 'Open gift',
+    claimed: 'Taken',
+    dealsHeading: "Today's deals",
+    buyGood: (qty: number, name: string) => `${qty}× ${name}`,
+    tradeGood: (qty: number, name: string) => `Trade ${qty}× ${name}`,
+    buy: 'Buy',
+    trade: 'Trade',
+    done: 'Done',
+    giftOpened: (coins: number, gems: number) => `Opened daily gift: +${coins} coins & +${gems} gems!`,
   },
 
   // Pantry
@@ -407,6 +438,8 @@ export const strings = {
     milestone_not_done: 'Earn more Fair points to unlock that reward.',
     club_not_active: 'Join Market Club to claim daily Club gems.',
     slot_not_waiting: 'That order slot is already ready.',
+    nothing_needed: 'Orders and landmarks do not need anything from this shop right now.',
+    reward_not_ready: 'Earn more friendship hearts first.',
   } as Partial<Record<FailReason, string>>,
   failOther: 'That did not work. Try again.',
 
@@ -458,6 +491,8 @@ export const strings = {
       waiting > 0 ? `Market Fair, ${waiting} ${plural(waiting, 'reward', 'rewards')} to claim` : 'Market Fair',
     shopButton: (waiting: number) =>
       waiting > 0 ? 'Market shop, daily Club gems ready to claim' : 'Market shop',
+    cartButton: (waiting: number) =>
+      waiting > 0 ? 'Market cart, free daily gift waiting' : 'Market cart',
     lockedRecipe: (name: string, why: string) => `${name}, locked. ${why}`,
     need: (name: string, owned: number, needed: number) => `${name}, have ${owned}, need ${needed}`,
     orderItem: (name: string, qty: number, owned: number) => `${qty} ${name}, you have ${owned}`,

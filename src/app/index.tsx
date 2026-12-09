@@ -8,6 +8,7 @@ import { RewardFx } from '@/ui/fx/RewardFx';
 import { Hud } from '@/ui/Hud';
 import { Toasts } from '@/ui/kit';
 import { AlbumSheet } from '@/ui/AlbumSheet';
+import { CartSheet } from '@/ui/CartSheet';
 import { DailySheet } from '@/ui/DailySheet';
 import { DecorSheet } from '@/ui/DecorSheet';
 import { FairSheet } from '@/ui/FairSheet';
@@ -52,6 +53,7 @@ export default function StreetScreen() {
       {sheet?.kind === 'album' && <AlbumSheet />}
       {sheet?.kind === 'decor' && <DecorSheet />}
       {sheet?.kind === 'fair' && <FairSheet />}
+      {sheet?.kind === 'cart' && <CartSheet />}
       {sheet?.kind === 'levelPreview' && <LevelPreviewSheet />}
       {sheet?.kind === 'gemShop' && <GemShopSheet />}
       <TutorialPointer />

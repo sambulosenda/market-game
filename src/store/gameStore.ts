@@ -4,15 +4,18 @@ import type { Content } from '../content/schema';
 import {
   type ActionResult,
   activateRush,
+  buyCartDeal,
   buyDecoration,
   buyQueueSlot,
   buyShop,
   cancelBatch,
   claimCalendarGift,
+  claimCartFreeGift,
   claimClubGift,
   claimCollectionSet,
   claimDailyGoal,
   claimFairMilestone,
+  claimFriendshipReward,
   claimPostcard,
   collect,
   collectAll,
@@ -25,6 +28,8 @@ import {
   grantPurchase,
   instantRush,
   pause,
+  queueNeeded,
+  refreshCart,
   refreshDaily,
   refreshFair,
   refreshOrders,
@@ -61,6 +66,7 @@ export type GameStore = {
   /** Set when the player returns and something finished while they were away. */
   welcomeBack: WelcomeBack | null;
   startBatch(shopId: string, recipeId: string): FailReason | null;
+  queueNeeded(shopId: string): FailReason | null;
   cancelBatch(shopId: string, batchId: number): FailReason | null;
   collect(shopId: string): FailReason | null;
   collectAll(): FailReason | null;
@@ -86,6 +92,12 @@ export type GameStore = {
   claimClubGift(): FailReason | null;
   /** Claims keepsake gems from a received milestone postcard. */
   claimPostcard(id: string): FailReason | null;
+  /** Claims unclaimed friendship milestone gem rewards for a townsperson. */
+  claimFriendshipReward(look: number): FailReason | null;
+  /** Claims today's free mystery gift from the Daily Market Cart. */
+  claimCartFreeGift(): FailReason | null;
+  /** Buys one of today's Daily Market Cart deals. */
+  buyCartDeal(dealIndex: number): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -162,10 +174,14 @@ export function createGameStore({
   onEvents,
   onSaveError,
 }: GameStoreOptions) {
-  /** Everything that happens just because time passed: new orders, daily goals after midnight, weekly Fair rotation. */
+  /** Everything that happens just because time passed: new orders, daily goals/cart after midnight, weekly Fair rotation. */
   const tick = (game: GameState, t: number) => {
     const offset = timezoneOffsetMin(t);
-    return refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset);
+    return refreshCart(
+      refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset),
+      t,
+      offset,
+    );
   };
 
   const save = (game: GameState) => {
@@ -193,6 +209,7 @@ export function createGameStore({
       game,
       welcomeBack: null,
       startBatch: (shopId, recipeId) => apply(startBatch(get().game, content, shopId, recipeId, now())),
+      queueNeeded: (shopId) => apply(queueNeeded(get().game, content, shopId, now())),
       cancelBatch: (shopId, batchId) => apply(cancelBatch(get().game, content, shopId, batchId, now())),
       collect: (shopId) => apply(collect(get().game, content, shopId, now())),
       collectAll: () => apply(collectAll(get().game, content, now())),
@@ -213,6 +230,9 @@ export function createGameStore({
         return apply(claimClubGift(get().game, content, t, timezoneOffsetMin(t)));
       },
       claimPostcard: (id) => apply(claimPostcard(get().game, id, now())),
+      claimFriendshipReward: (look) => apply(claimFriendshipReward(get().game, content, look, now())),
+      claimCartFreeGift: () => apply(claimCartFreeGift(get().game, content, now())),
+      buyCartDeal: (dealIndex) => apply(buyCartDeal(get().game, content, dealIndex, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {

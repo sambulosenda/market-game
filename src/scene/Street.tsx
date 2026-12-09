@@ -21,6 +21,8 @@ import {
   canRestoreLandmark,
   canUpgradeShop,
   cravingCoins,
+  isBestie,
+  isRushActive,
   orderableGoods,
   type ShopView,
   tipCoins,
@@ -35,6 +37,7 @@ import { colors } from '../ui/theme';
 import { toast } from '../ui/uiStore';
 import { useNow } from '../ui/useNow';
 import { useReduceMotion } from '../ui/useReduceMotion';
+import { DriftingClouds, EveningWindowGlow, RushSparkles, StreetParticles, useSkyClock } from './Ambience';
 import { registerShopAnchor, registerStreetScroller } from './anchors';
 import { streetAtmosphere } from './atmosphere';
 import { Customers, useCrowd } from './Customers';
@@ -82,6 +85,15 @@ export function Street() {
   const now = useNow(1000);
   const still = useReduceMotion();
   const atmosphere = useMemo(() => streetAtmosphere(new Date(now).getHours()), [now]);
+  const skyClock = useSkyClock(still);
+  const rushActive = isRushActive(game, now);
+  const besties = useMemo(() => {
+    const set = new Set<number>();
+    for (let look = 1; look <= content.economy.collections.customerLooks; look++) {
+      if (isBestie(game, content, look)) set.add(look);
+    }
+    return set;
+  }, [game]);
 
   const shopsByLot = useMemo(() => {
     const map = new Map<number, string>();
@@ -163,7 +175,7 @@ export function Street() {
           }
           return;
         }
-        const coins = tipCoins(store.game, content);
+        const coins = tipCoins(store.game, content, hit.look);
         crowd.markRewarded(hit.id, coins);
         haptics.light();
         store.tipCustomer(hit.look);
@@ -231,6 +243,7 @@ export function Street() {
         <Canvas style={{ width, height: SCENE_HEIGHT }}>
           <Group transform={skyTransform}>
             <TiledBand art={backgrounds.bg_sky} y={0} width={width + maxScroll * PARALLAX.sky} />
+            <DriftingClouds width={width + maxScroll * PARALLAX.sky} clock={skyClock} period={atmosphere.period} />
           </Group>
           {atmosphere.skyTint !== '' && (
             <Rect x={0} y={0} width={width} height={GROUND_Y} color={atmosphere.skyTint} />
@@ -330,14 +343,17 @@ export function Street() {
                 </Lot>
               );
             })}
+            <EveningWindowGlow lots={openLots} lightsOn={atmosphere.lightsOn} />
             <StreetDecorations
               decor={game.decor}
               openLots={openLots}
               lotCount={lotCount}
               lightsOn={atmosphere.lightsOn}
             />
-            <Customers customers={crowd.customers} clock={crowd.clock} pantry={game.pantry} />
+            <RushSparkles openLots={openLots} clock={skyClock} active={rushActive} still={still} />
+            <Customers customers={crowd.customers} clock={crowd.clock} pantry={game.pantry} besties={besties} />
           </Group>
+          <StreetParticles width={width} clock={skyClock} period={atmosphere.period} still={still} />
         </Canvas>
       </GestureDetector>
     </View>

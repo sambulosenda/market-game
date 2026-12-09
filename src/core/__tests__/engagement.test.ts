@@ -196,7 +196,10 @@ describe('customer cravings', () => {
     expect(res.state.wallet.coins).toBe(31);
     expect(res.state.rush.charge).toBe(1);
     expect(res.state.album.customers).toEqual([2]);
-    expect(res.events).toEqual([{ type: 'customerServed', good: 'loaf', coins: 11, newLook: 2 }]);
+    expect(res.events).toEqual([
+      { type: 'customerServed', good: 'loaf', coins: 11, newLook: 2 },
+      { type: 'friendshipLevelUp', look: 2, level: 1 },
+    ]);
 
     expect(serveCustomer(fresh(), testContent, 'loaf', T0 + SEC, 2)).toEqual({
       ok: false,

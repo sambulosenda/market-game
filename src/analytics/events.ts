@@ -101,6 +101,21 @@ export function toAnalytics(events: GameEvent[], after: GameState, content: Cont
       case 'postcardClaimed':
         add('postcard_claimed', { postcard: e.postcard, gems: e.gems });
         break;
+      case 'friendshipLevelUp':
+        add('friendship_level_up', { look: e.look, level: e.level });
+        break;
+      case 'friendshipRewardClaimed':
+        add('friendship_reward_claimed', { look: e.look, level: e.level, gems: e.gems });
+        break;
+      case 'cartGiftClaimed':
+        add('cart_gift_claimed', { coins: e.coins, gems: e.gems });
+        break;
+      case 'cartDealBought':
+        add('cart_deal_bought', { deal: e.dealIndex, good: e.good });
+        break;
+      case 'freshBaked':
+        add('fresh_baked_bonus', { shop: e.shop, count: e.count, coins: e.coins });
+        break;
       case 'goodSold':
         add('good_sold', { good: e.good, qty: e.qty, coins: e.coins });
         break;

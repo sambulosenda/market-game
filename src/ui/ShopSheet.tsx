@@ -60,6 +60,14 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
   const confirmCost = confirming === 'skip' ? skipCost : confirming === 'slot' ? slotCost : null;
   const demand = useMemo(() => demandMap(game, content), [game]);
   const hasWaiting = view.batches.some((b) => b.status === 'waiting');
+  const canQueueNeeded =
+    !queueFull &&
+    recipesOf(shopId).some(
+      (r) =>
+        recipeAvailable(game, content, r.id) &&
+        (demand[r.output]?.short ?? 0) > 0 &&
+        r.inputs.every((i) => (game.pantry[i.good] ?? 0) >= i.qty),
+    );
 
   return (
     <>
@@ -89,6 +97,14 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
       >
         <View style={styles.sectionHead}>
           <Txt variant="heading">{strings.queue(view.batches.length, view.queueSize)}</Txt>
+          {canQueueNeeded && (
+            <Button
+              small
+              label={strings.queueNeeded}
+              haptic={false}
+              onPress={() => report(gameStore.getState().queueNeeded(shopId), 'success')}
+            />
+          )}
         </View>
         <View style={styles.queue}>
           {Array.from({ length: view.queueSize }, (_, i) => {

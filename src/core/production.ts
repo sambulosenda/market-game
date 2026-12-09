@@ -2,11 +2,13 @@ import type { Content, ShopLevel } from '../content/schema';
 import { batchSpeedMultiplier } from './bonuses';
 import { effectiveNow } from './clock';
 import { recordDaily } from './daily';
+import { demandMap } from './demand';
 import { isFairFeaturedShop, recordFairPoints } from './fair';
 import { goodStars, masterySpeedMultiplier } from './mastery';
 import { recipeAvailable } from './orders';
 import { pantrySpace } from './pantry';
 import type { ActionResult, Batch, GameEvent, GameState, ShopState } from './types';
+import { earn } from './wallet';
 
 export function batchEndsAt(batch: Batch): number {
   return batch.startAt + batch.durationMs;
@@ -138,7 +140,19 @@ export function collect(state: GameState, content: Content, shopId: string, now:
     if (stars > goodStars(state, content, good)) events.push({ type: 'masteryStarEarned', good, stars });
   }
   const queue = shop.queue.filter((b) => !taken.includes(b));
-  const collectedState: GameState = { ...after, clock: t, pantry, shops: { ...state.shops, [shopId]: { ...shop, queue } } };
+  const freshWindowMs = content.economy.freshBaked.windowSec * 1000;
+  const freshCount = taken.filter((b) => t - batchEndsAt(b) <= freshWindowMs).length;
+  const freshCoins = freshCount * content.economy.freshBaked.bonusCoins;
+  const wallet = freshCoins > 0 ? earn(state.wallet, 'coins', freshCoins, 'fresh_bonus', t) : state.wallet;
+  if (freshCoins > 0) events.push({ type: 'freshBaked', shop: shopId, count: freshCount, coins: freshCoins });
+
+  const collectedState: GameState = {
+    ...after,
+    clock: t,
+    wallet,
+    pantry,
+    shops: { ...state.shops, [shopId]: { ...shop, queue } },
+  };
   const faired = isFairFeaturedShop(state, content, shopId)
     ? recordFairPoints(collectedState, taken.length * content.economy.fair.points.themedGood, content)
     : collectedState;
@@ -231,6 +245,42 @@ export function collectAll(state: GameState, content: Content, now: number): Act
   if (events.length > 0) return { ok: true, state: current, events };
   if (sawReady && sawPantryFull) return { ok: false, reason: 'pantry_full' };
   return { ok: false, reason: 'nothing_ready' };
+}
+
+/**
+ * Smart Queue: fills open slots in `shopId` with unlocked recipes that open
+ * orders or unlocked landmarks are currently short of (when inputs are on hand).
+ */
+export function queueNeeded(state: GameState, content: Content, shopId: string, now: number): ActionResult {
+  if (!content.shops[shopId]) return { ok: false, reason: 'unknown_shop' };
+  const shop = state.shops[shopId];
+  if (!shop) return { ok: false, reason: 'shop_not_owned' };
+  const maxSlots = shopQueueSize(content, shopId, shop, state.club.active);
+  if (shop.queue.length >= maxSlots) return { ok: false, reason: 'queue_full' };
+
+  const t = effectiveNow(state, now);
+  const shopRecipes = Object.values(content.recipes).filter(
+    (r) => r.shop === shopId && recipeAvailable(state, content, r.id),
+  );
+  let current = state;
+  const events: GameEvent[] = [];
+  let sawMissingInputs = false;
+
+  while (current.shops[shopId].queue.length < maxSlots) {
+    const demand = demandMap(current, content);
+    const nextRecipe = shopRecipes.find((r) => (demand[r.output]?.short ?? 0) > 0 && hasInputs(current, content, r.id));
+    if (!nextRecipe) {
+      if (shopRecipes.some((r) => (demand[r.output]?.short ?? 0) > 0)) sawMissingInputs = true;
+      break;
+    }
+    const res = startBatch(current, content, shopId, nextRecipe.id, t);
+    if (!res.ok) break;
+    current = res.state;
+    events.push(...res.events);
+  }
+
+  if (events.length > 0) return { ok: true, state: current, events };
+  return { ok: false, reason: sawMissingInputs ? 'missing_inputs' : 'nothing_needed' };
 }
 
 export type BatchStatus = 'ready' | 'baking' | 'waiting';

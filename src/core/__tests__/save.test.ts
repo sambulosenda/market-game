@@ -91,13 +91,15 @@ describe('save', () => {
     expect(filled.orders.slots).toHaveLength(2);
   });
 
-  it('brings a version 6 save forward with empty rush, decor, fair, club and postcards state', () => {
+  it('brings a version 6 save forward with empty rush, decor, fair, club, postcards, friendship and cart state', () => {
     const {
       rush: _rush,
       decor: _decor,
       fair: _fair,
       club: _club,
       postcards: _postcards,
+      friendship: _friendship,
+      cart: _cart,
       ...rest
     } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 6 }), testContent);
@@ -107,27 +109,52 @@ describe('save', () => {
     expect(state.fair).toEqual({ week: -1, points: 0, claimed: [], ribbons: 0 });
     expect(state.club).toEqual({ active: false, lastGiftDay: null });
     expect(state.postcards).toEqual({ received: [], claimed: [] });
+    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
+    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
   });
 
-  it('brings a version 7 save forward with empty decor, fair, club and postcards state', () => {
-    const { decor: _decor, fair: _fair, club: _club, postcards: _postcards, ...rest } = createInitialState(
-      testContent,
-      T0,
-    );
+  it('brings a version 7 save forward with empty decor, fair, club, postcards, friendship and cart state', () => {
+    const {
+      decor: _decor,
+      fair: _fair,
+      club: _club,
+      postcards: _postcards,
+      friendship: _friendship,
+      cart: _cart,
+      ...rest
+    } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 7 }), testContent);
     expect(state.version).toBe(SAVE_VERSION);
     expect(state.decor).toEqual([]);
     expect(state.fair).toEqual({ week: -1, points: 0, claimed: [], ribbons: 0 });
     expect(state.club).toEqual({ active: false, lastGiftDay: null });
     expect(state.postcards).toEqual({ received: [], claimed: [] });
+    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
+    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
   });
 
-  it('brings a version 8 save forward with empty club and postcards state', () => {
-    const { club: _club, postcards: _postcards, ...rest } = createInitialState(testContent, T0);
+  it('brings a version 8 save forward with empty club, postcards, friendship and cart state', () => {
+    const {
+      club: _club,
+      postcards: _postcards,
+      friendship: _friendship,
+      cart: _cart,
+      ...rest
+    } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 8 }), testContent);
     expect(state.version).toBe(SAVE_VERSION);
     expect(state.club).toEqual({ active: false, lastGiftDay: null });
     expect(state.postcards).toEqual({ received: [], claimed: [] });
+    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
+    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
+  });
+
+  it('brings a version 9 save forward with empty friendship and cart state', () => {
+    const { friendship: _friendship, cart: _cart, ...rest } = createInitialState(testContent, T0);
+    const state = deserializeSave(JSON.stringify({ ...rest, version: 9 }), testContent);
+    expect(state.version).toBe(SAVE_VERSION);
+    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
+    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
   });
 
   it('refuses saves it cannot read', () => {

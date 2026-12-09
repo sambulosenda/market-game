@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
 import { type Content, DAILY_GOAL_KINDS } from '../content/schema';
+import { NO_CART } from './cart';
 import { NO_CLUB } from './club';
 import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
 import { NO_FAIR } from './fair';
+import { NO_FRIENDSHIP } from './friendship';
 import { NO_RUSH } from './rush';
 import { NO_POSTCARDS } from './stories';
 import { reconcile } from './state';
@@ -71,6 +73,11 @@ export const MIGRATIONS: Migration[] = [
     from: 8,
     migrate: (save) => ({ ...save, club: NO_CLUB, postcards: NO_POSTCARDS }),
   },
+  {
+    // Version 10 added Townsperson Friendships and Daily Market Cart.
+    from: 9,
+    migrate: (save) => ({ ...save, friendship: NO_FRIENDSHIP, cart: NO_CART }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -133,6 +140,10 @@ const saveSchema = z.object({
           'skip_order_wait',
           'instant_rush',
           'postcard',
+          'friendship_reward',
+          'cart_gift',
+          'cart_deal',
+          'fresh_bonus',
         ]),
         balance: z.number().int(),
       }),
@@ -182,6 +193,15 @@ const saveSchema = z.object({
   postcards: z.object({
     received: z.array(z.string()),
     claimed: z.array(z.string()),
+  }),
+  friendship: z.object({
+    hearts: z.record(z.string(), z.number().int().nonnegative()),
+    claimedLevel: z.record(z.string(), z.number().int().nonnegative()),
+  }),
+  cart: z.object({
+    day: z.number().int(),
+    claimedFree: z.boolean(),
+    boughtDeals: z.array(z.number().int().nonnegative()),
   }),
   rng: z.number().int().nonnegative(),
 });

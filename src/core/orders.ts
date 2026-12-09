@@ -3,6 +3,7 @@ import { extraOrderSlots, orderCoinMultiplier } from './bonuses';
 import { effectiveNow } from './clock';
 import { recordDaily } from './daily';
 import { recordFairPoints } from './fair';
+import { addFriendship } from './friendship';
 import { addXp } from './levels';
 import { nextRandom, pickWeighted } from './rng';
 import { chargeRush } from './rush';
@@ -188,8 +189,10 @@ export function fillOrder(state: GameState, content: Content, orderId: number, n
     orders: { ...state.orders, slots },
   };
   const charged = chargeRush(paid, content, t, 1, true);
+  const vipLook = specialActive ? 1 + (order.id % content.economy.collections.customerLooks) : undefined;
+  const friended = addFriendship(charged, content, vipLook, content.economy.friendship.points.specialOrder);
   const fairPts = specialActive ? content.economy.fair.points.specialOrder : content.economy.fair.points.order;
-  const faired = recordFairPoints(charged, fairPts, content);
+  const faired = recordFairPoints(friended.state, fairPts, content);
   const counted = recordDaily(recordDaily(faired, 'fill_orders', 1), 'earn_coins', coins);
   const levelled = addXp(counted, content, order.xp, t);
   const filledEvent: GameEvent = {
@@ -199,7 +202,11 @@ export function fillOrder(state: GameState, content: Content, orderId: number, n
     xp: order.xp,
     ...(specialActive ? { special: true, ...(gems > 0 ? { gems } : {}) } : {}),
   };
-  const events: GameEvent[] = [filledEvent, ...levelled.events];
+  const events: GameEvent[] = [
+    filledEvent,
+    ...(friended.event ? [friended.event] : []),
+    ...levelled.events,
+  ];
   // After the XP, so the new order (and any new slot) reflects a level-up.
   return { ok: true, state: refreshOrders(levelled.state, content, t), events };
 }

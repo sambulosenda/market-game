@@ -204,6 +204,33 @@ export const economySchema = z.strictObject({
     fairPointBonusPercent: z.number().nonnegative().max(200),
     fairGemMultiplier: z.number().int().min(1).max(5),
   }),
+  /** Townsperson friendship levels, heart thresholds, and gem milestone rewards. */
+  friendship: z.strictObject({
+    heartsPerLevel: z.array(z.number().int().positive()).min(1).max(5),
+    points: z.strictObject({
+      tip: z.number().int().positive(),
+      craving: z.number().int().positive(),
+      specialOrder: z.number().int().positive(),
+    }),
+    gemsPerLevel: z.array(z.number().int().nonnegative()).min(1).max(5),
+    bestieLevel: z.number().int().min(1).max(5),
+    bestieTipBonusPercent: z.number().nonnegative().max(200),
+  }),
+  /** Daily Market Cart (traveling merchant) rotating deals and free daily mystery box. */
+  cart: z.strictObject({
+    freeCoinsPerLevel: z.number().int().nonnegative(),
+    freeGems: z.number().int().nonnegative(),
+    goodCoinMultiplier: z.number().positive(),
+    gemBundleQty: z.number().int().positive(),
+    gemBundleCost: z.number().int().positive(),
+    tradeGoodsQty: z.number().int().positive(),
+    tradeGems: z.number().int().positive(),
+  }),
+  /** Fresh-from-the-oven bonus when collecting a batch right after it finishes. */
+  freshBaked: z.strictObject({
+    windowSec: z.number().int().positive(),
+    bonusCoins: z.number().int().nonnegative(),
+  }),
   gems: z.strictObject({
     /** Finishing a baking batch costs one gem for each of these minutes left, rounded up. */
     skipMinutesPerGem: z.number().positive(),

@@ -8,6 +8,7 @@ import { shop } from '../purchases';
 import { gameStore, useGame } from '../store';
 import { AlbumButton } from './AlbumSheet';
 import { Bouncy } from './Bouncy';
+import { CartButton } from './CartSheet';
 import { DailyButton } from './DailyButton';
 import { DecorButton } from './DecorSheet';
 import { FairButton } from './FairSheet';
@@ -69,6 +70,7 @@ export function OrderBoard() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
         <ShopPillButton />
+        <CartButton />
         <FairButton />
         <DailyButton />
         <DecorButton />

@@ -120,6 +120,26 @@ export const testContent = loadContent({
       fairPointBonusPercent: 50,
       fairGemMultiplier: 2,
     },
+    friendship: {
+      heartsPerLevel: [3, 8, 16, 28, 45],
+      points: { tip: 1, craving: 3, specialOrder: 5 },
+      gemsPerLevel: [1, 2, 3, 4, 6],
+      bestieLevel: 3,
+      bestieTipBonusPercent: 50,
+    },
+    cart: {
+      freeCoinsPerLevel: 10,
+      freeGems: 1,
+      goodCoinMultiplier: 1.1,
+      gemBundleQty: 2,
+      gemBundleCost: 2,
+      tradeGoodsQty: 3,
+      tradeGems: 2,
+    },
+    freshBaked: {
+      windowSec: 20,
+      bonusCoins: 2,
+    },
     tips: { base: 1, perLevel: 0.5, cravingMultiplier: 1.8 },
     rush: { chargeNeeded: 4, streakWindowSec: 300, durationSec: 180, speedPercent: 25, coinPercent: 15 },
     decorations: [

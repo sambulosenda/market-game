@@ -1,4 +1,5 @@
 export * from './bonuses';
+export * from './cart';
 export * from './clock';
 export * from './club';
 export * from './collections';
@@ -6,6 +7,7 @@ export * from './daily';
 export * from './decor';
 export * from './demand';
 export * from './fair';
+export * from './friendship';
 export * from './gems';
 export * from './landmarks';
 export * from './levels';
