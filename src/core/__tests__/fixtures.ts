@@ -140,6 +140,26 @@ export const testContent = loadContent({
       windowSec: 20,
       bonusCoins: 2,
     },
+    seasons: [
+      { id: 'summer', name: 'Summer Sun', coins: 0, ribbons: 0 },
+      { id: 'spring', name: 'Spring Blossom', coins: 30, ribbons: 1 },
+      { id: 'autumn', name: 'Autumn Harvest', coins: 60, ribbons: 2 },
+      { id: 'winter', name: 'Winter Lanterns', coins: 90, ribbons: 3 },
+    ],
+    forecast: {
+      windowHours: 2,
+      cravingBonusPercent: 30,
+      tipMultiplier: 2,
+      extraFriendshipHearts: 1,
+      extraFairPoints: 2,
+      rushExtraSpeedPercent: 10,
+      rushExtraCoinPercent: 10,
+    },
+    pets: [
+      { id: 'cat', name: 'Marmalade', minLevel: 1, cost: 20, clubOnly: false, cooldownSec: 60, rewardCoins: 15, rewardGems: 0, rushCharge: 1 },
+      { id: 'pup', name: 'Biscuit', minLevel: 2, cost: 50, clubOnly: false, cooldownSec: 120, rewardCoins: 30, rewardGems: 1, rushCharge: 0 },
+      { id: 'bird', name: 'Pip', minLevel: 1, cost: 0, clubOnly: true, cooldownSec: 90, rewardCoins: 20, rewardGems: 1, rushCharge: 1 },
+    ],
     tips: { base: 1, perLevel: 0.5, cravingMultiplier: 1.8 },
     rush: { chargeNeeded: 4, streakWindowSec: 300, durationSec: 180, speedPercent: 25, coinPercent: 15 },
     decorations: [
@@ -167,7 +187,7 @@ export const testContent = loadContent({
       { id: 'test.bundle', gems: 20, coins: 100, once: true, kind: 'bundle', badge: 'starter' },
       { id: 'test.gems', gems: 10, coins: 0, once: false, kind: 'pack' },
     ],
-    mastery: { starsAt: [3, 6, 10], speedPercentPerStar: 10 },
+    mastery: { starsAt: [3, 6, 10], speedPercentPerStar: 10, goldenOrderCoinPercent: 20, goldenFairPoints: 1 },
     daily: {
       goals: [
         {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { content } from '../content';
-import { demandMap, pantryCapacity, pantryCount, sellGoodPrice } from '../core';
+import { demandMap, isGoldenGood, pantryCapacity, pantryCount, sellGoodPrice } from '../core';
 import { gameStore, useGame } from '../store';
 import { Bouncy } from './Bouncy';
 import { report } from './feedback';
@@ -49,10 +49,11 @@ export function PantrySheet() {
               const name = content.goods[good].name;
               const isSelected = activeGood === good;
               const wanted = (demand[good]?.total ?? 0) > 0;
+              const golden = isGoldenGood(game, content, good);
               return (
                 <Bouncy
                   key={good}
-                  style={[styles.cell, isSelected && styles.cellSelected]}
+                  style={[styles.cell, golden && styles.cellGolden, isSelected && styles.cellSelected]}
                   accessibilityRole="button"
                   accessibilityLabel={strings.a11y.pantryItem(name, game.pantry[good])}
                   accessibilityState={{ selected: isSelected }}
@@ -144,6 +145,10 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     borderWidth: 2.5,
     backgroundColor: colors.panel,
+  },
+  cellGolden: {
+    borderColor: colors.accent,
+    borderWidth: 2,
   },
   wantedDot: {
     position: 'absolute',

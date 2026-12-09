@@ -107,6 +107,14 @@ export const strings = {
     title: 'Street decor',
     subtitle: (owned: number, total: number) => `${owned} of ${total} placed`,
     hint: 'Decorate your street with permanent charm upgrades and active-play bonuses.',
+    sectionDecor: 'Street charm',
+    sectionSeasons: 'Street seasons',
+    seasonsHint: 'Switch seasons anytime once unlocked via Fair Ribbons, coins, or Market Club.',
+    seasonActive: 'Active',
+    seasonUse: 'Use',
+    seasonRibbonHint: (ribbons: number) => `Free at ${ribbons} ${plural(ribbons, 'Fair Ribbon', 'Fair Ribbons')}`,
+    sectionPets: 'Street pets',
+    petsHint: 'Adopt cozy companions that live on your street and share gifts when petted.',
     buy: 'Place',
     placed: 'Placed',
     unlocksAt: (level: number) => `Unlocks at level ${level}`,
@@ -118,6 +126,49 @@ export const strings = {
       rush_coins: (percent: number) => `Market Rush adds +${percent}% extra order coins`,
       rush_speed: (percent: number) => `Market Rush bakes ${percent}% faster`,
       fair_gems: (gems: number) => `+${gems} bonus ${plural(gems, 'gem', 'gems')} on weekly Fair completion`,
+    },
+  },
+
+  // Cozy street pets
+  pets: {
+    adopt: 'Adopt',
+    clubBadge: 'Market Club',
+    petNow: 'Pet ♥',
+    readyIn: (time: string) => `Ready in ${time}`,
+    adopted: (name: string) => `${name} moved onto Market Street!`,
+    sleeping: (name: string, time: string) => `${name} is napping · ready in ${time}`,
+    petted: (name: string, coins: number, gems: number, rush: number) => {
+      const parts = [
+        coins > 0 ? `+${coins} coins` : '',
+        gems > 0 ? `+${gems} ${plural(gems, 'gem', 'gems')}` : '',
+        rush > 0 ? `+${rush} Rush` : '',
+      ].filter(Boolean);
+      return `${name} loved that! ${parts.join(' · ')}`;
+    },
+    desc: {
+      cat: 'Bakery Cat · Naps by the Bakery',
+      pup: 'Market Pup · Trots along the street',
+      bird: 'Songbird · Perches on shop signs',
+    } as Record<string, string>,
+  },
+
+  // Live 2-hour Market Forecast surges
+  forecast: {
+    sweet_tooth: {
+      title: 'Sweet Tooth Hour',
+      desc: (percent: number) => `Street cravings pay +${percent}% coins`,
+    },
+    busy_cobblestones: {
+      title: 'Busy Cobblestones',
+      desc: (mult: number, hearts: number) => `${mult}× street tips & +${hearts} extra Friendship heart`,
+    },
+    fair_festival: {
+      title: 'Fair Festival Hour',
+      desc: (pts: number) => `+${pts} bonus Weekly Fair points per order`,
+    },
+    rush_hour: {
+      title: 'Market Rush Hour',
+      desc: (speed: number, coins: number) => `Market Rush gains +${speed}% speed & +${coins}% coins`,
     },
   },
 
@@ -315,6 +366,7 @@ export const strings = {
         `+${dailyGems} daily gems to claim every day`,
         `${fairMult}× Weekly Fair gems & +${fairBonus}% Fair points`,
         'Faster Market Rush charging on every streak',
+        'All 4 seasonal street themes & Pip the Songbird',
       ],
       monthly: 'Monthly',
       annual: 'Annual',
@@ -399,6 +451,7 @@ export const strings = {
   // Shop mastery: stars a good earns for being made
   mastery: {
     hint: (percent: number) => `Each star a good earns makes it ${percent}% quicker to make.`,
+    golden: (percent: number) => `Golden · +${percent}% coins`,
     count: (made: number, nextAt: number) => `${made}/${nextAt}`,
     earned: (good: string, stars: number, percent: number) =>
       `${good} earned ${stars === 1 ? 'its first star' : `star ${stars}`}. Now ${percent}% quicker to make.`,
@@ -440,6 +493,8 @@ export const strings = {
     slot_not_waiting: 'That order slot is already ready.',
     nothing_needed: 'Orders and landmarks do not need anything from this shop right now.',
     reward_not_ready: 'Earn more friendship hearts first.',
+    season_locked: 'Unlock that season with coins, Fair Ribbons, or Market Club.',
+    pet_on_cooldown: 'Your companion is resting right now.',
   } as Partial<Record<FailReason, string>>,
   failOther: 'That did not work. Try again.',
 

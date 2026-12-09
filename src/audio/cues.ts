@@ -34,6 +34,8 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'pantryUpgraded':
     case 'landmarkStageRestored':
     case 'decorBought':
+    case 'seasonUnlocked':
+    case 'petAdopted':
     case 'queueSlotBought':
       return 'build';
     case 'orderFilled':
@@ -46,9 +48,12 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'cartGiftClaimed':
     case 'cartDealBought':
     case 'freshBaked':
+    case 'petPetted':
     case 'orderCooldownSkipped':
     case 'timerSkipped':
       return 'coin';
+    case 'seasonSelected':
+      return 'pop';
     case 'clubChanged':
       return event.active ? 'fanfare' : null;
     case 'postcardReceived':

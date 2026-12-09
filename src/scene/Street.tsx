@@ -17,6 +17,8 @@ import {
 import { backgrounds, emptyPlotArt, goodArt, landmarkArt, shopArt, signArt, ui } from '../art';
 import { content } from '../content';
 import {
+  activePets,
+  activeSeason,
   canAffordShop,
   canRestoreLandmark,
   canUpgradeShop,
@@ -24,6 +26,7 @@ import {
   isBestie,
   isRushActive,
   orderableGoods,
+  petCooldownMs,
   type ShopView,
   tipCoins,
   viewShop,
@@ -39,10 +42,11 @@ import { useNow } from '../ui/useNow';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { DriftingClouds, EveningWindowGlow, RushSparkles, StreetParticles, useSkyClock } from './Ambience';
 import { registerShopAnchor, registerStreetScroller } from './anchors';
-import { streetAtmosphere } from './atmosphere';
+import { seasonOverlayTint, streetAtmosphere } from './atmosphere';
 import { Customers, useCrowd } from './Customers';
 import { StreetDecorations } from './Decorations';
 import { GROUND_Y, LOT_WIDTH, lotAt, lotX, PARALLAX, SCENE_HEIGHT, SHOP_BASE_Y, streetWidth } from './layout';
+import { petAt, StreetPets } from './Pets';
 import { Sprite, TiledBand } from './sprites';
 import { Smoke, Structure, Swinging, useAmbientPhase } from './Structure';
 
@@ -84,9 +88,17 @@ export function Street() {
   const game = useGame((s) => s.game);
   const now = useNow(1000);
   const still = useReduceMotion();
+  const season = activeSeason(game, content);
+  const seasonTint = seasonOverlayTint(season);
   const atmosphere = useMemo(() => streetAtmosphere(new Date(now).getHours()), [now]);
+  const lightsOn = atmosphere.lightsOn || season === 'winter';
   const skyClock = useSkyClock(still);
   const rushActive = isRushActive(game, now);
+  const pets = useMemo(() => activePets(game, content), [game]);
+  const readyPets = useMemo(
+    () => new Set(pets.filter((id) => petCooldownMs(game, content, id, now) === 0)),
+    [game, pets, now],
+  );
   const besties = useMemo(() => {
     const set = new Set<number>();
     for (let look = 1; look <= content.economy.collections.customerLooks; look++) {
@@ -155,14 +167,31 @@ export function Street() {
   const tap = useTapGesture({
     runOnJS: true,
     onActivate: (e) => {
+      const tapX = e.x + scrollX.value;
+      // Check street pets first so tapping Marmalade, Biscuit, or Pip feels effortless.
+      const hitPet = petAt(pets, tapX, e.y);
+      if (hitPet) {
+        const store = gameStore.getState();
+        const cfg = content.economy.pets.find((p) => p.id === hitPet);
+        const failed = store.petCompanion(hitPet);
+        if (failed === null) {
+          haptics.success();
+        } else if (cfg) {
+          haptics.light();
+          const left = petCooldownMs(store.game, content, hitPet, Date.now());
+          toast(strings.pets.sleeping(cfg.name, strings.remaining(left)));
+        }
+        return;
+      }
       // A customer stands in front of the shops, so a tap on one is theirs.
-      const hit = crowd.hitAt(e.x + scrollX.value, e.y);
+      const hit = crowd.hitAt(tapX, e.y);
       if (hit) {
         const store = gameStore.getState();
+        const tapNow = Date.now();
         if (hit.craving) {
           const goodName = content.goods[hit.craving]?.name ?? hit.craving;
           const who = strings.customerName(hit.look);
-          const coins = cravingCoins(content, hit.craving, store.game);
+          const coins = cravingCoins(content, hit.craving, store.game, tapNow);
           const served = store.serveCustomer(hit.craving, hit.look);
           if (served === null) {
             crowd.markRewarded(hit.id, coins);
@@ -175,13 +204,13 @@ export function Street() {
           }
           return;
         }
-        const coins = tipCoins(store.game, content, hit.look);
+        const coins = tipCoins(store.game, content, hit.look, tapNow);
         crowd.markRewarded(hit.id, coins);
         haptics.light();
         store.tipCustomer(hit.look);
         return;
       }
-      const lot = lotAt(e.x + scrollX.value, e.y, lotCount);
+      const lot = lotAt(tapX, e.y, lotCount);
       if (lot === null) return;
       pressedLot.value = lot;
       bounce.value = withSequence(withTiming(0.93, { duration: 70 }), withSpring(1, { damping: 8, stiffness: 300 }));
@@ -248,6 +277,7 @@ export function Street() {
           {atmosphere.skyTint !== '' && (
             <Rect x={0} y={0} width={width} height={GROUND_Y} color={atmosphere.skyTint} />
           )}
+          {seasonTint !== '' && <Rect x={0} y={0} width={width} height={GROUND_Y} color={seasonTint} />}
           <Group transform={roofTransform}>
             <TiledBand art={backgrounds.bg_rooftops} y={ROOFTOPS_Y} width={width + maxScroll * PARALLAX.rooftops} />
           </Group>
@@ -343,17 +373,18 @@ export function Street() {
                 </Lot>
               );
             })}
-            <EveningWindowGlow lots={openLots} lightsOn={atmosphere.lightsOn} />
+            <EveningWindowGlow lots={openLots} lightsOn={lightsOn} />
             <StreetDecorations
               decor={game.decor}
               openLots={openLots}
               lotCount={lotCount}
-              lightsOn={atmosphere.lightsOn}
+              lightsOn={lightsOn}
             />
             <RushSparkles openLots={openLots} clock={skyClock} active={rushActive} still={still} />
+            <StreetPets pets={pets} ready={readyPets} clock={skyClock} still={still} />
             <Customers customers={crowd.customers} clock={crowd.clock} pantry={game.pantry} besties={besties} />
           </Group>
-          <StreetParticles width={width} clock={skyClock} period={atmosphere.period} still={still} />
+          <StreetParticles width={width} clock={skyClock} period={atmosphere.period} season={season} still={still} />
         </Canvas>
       </GestureDetector>
     </View>

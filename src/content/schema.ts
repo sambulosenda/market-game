@@ -164,6 +164,10 @@ export const economySchema = z.strictObject({
     .strictObject({
       starsAt: z.array(z.number().int().positive()).min(1).max(5),
       speedPercentPerStar: z.number().min(0).max(10),
+      /** Bonus order coin percent once a good reaches max mastery stars (Golden Mastery). */
+      goldenOrderCoinPercent: z.number().min(0).max(100).default(20),
+      /** Bonus weekly Fair points when collecting a Golden Mastery good. */
+      goldenFairPoints: z.number().int().nonnegative().default(1),
     })
     .refine((m) => m.starsAt.every((n, i) => i === 0 || n > m.starsAt[i - 1]), {
       message: 'starsAt must go up',
@@ -231,6 +235,43 @@ export const economySchema = z.strictObject({
     windowSec: z.number().int().positive(),
     bonusCoins: z.number().int().nonnegative(),
   }),
+  /** Switchable seasonal street themes (free via Fair Ribbons or coins, or all unlocked with Market Club). */
+  seasons: z
+    .array(
+      z.strictObject({
+        id: z.enum(['summer', 'spring', 'autumn', 'winter']),
+        name: z.string().min(1),
+        coins: z.number().int().nonnegative(),
+        ribbons: z.number().int().nonnegative(),
+      }),
+    )
+    .min(1),
+  /** Rotating 2-hour Market Forecast surges. */
+  forecast: z.strictObject({
+    windowHours: z.number().int().positive(),
+    cravingBonusPercent: z.number().nonnegative().max(100),
+    tipMultiplier: z.number().min(1).max(5),
+    extraFriendshipHearts: z.number().int().nonnegative(),
+    extraFairPoints: z.number().int().nonnegative(),
+    rushExtraSpeedPercent: z.number().nonnegative().max(30),
+    rushExtraCoinPercent: z.number().nonnegative().max(50),
+  }),
+  /** Adoptable cozy street companions with pettable cooldown gifts. */
+  pets: z
+    .array(
+      z.strictObject({
+        id: z.enum(['cat', 'pup', 'bird']),
+        name: z.string().min(1),
+        minLevel: z.number().int().min(1),
+        cost: z.number().int().nonnegative(),
+        clubOnly: z.boolean().default(false),
+        cooldownSec: z.number().int().positive(),
+        rewardCoins: z.number().int().nonnegative(),
+        rewardGems: z.number().int().nonnegative(),
+        rushCharge: z.number().int().nonnegative(),
+      }),
+    )
+    .min(1),
   gems: z.strictObject({
     /** Finishing a baking batch costs one gem for each of these minutes left, rounded up. */
     skipMinutesPerGem: z.number().positive(),

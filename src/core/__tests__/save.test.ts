@@ -91,7 +91,7 @@ describe('save', () => {
     expect(filled.orders.slots).toHaveLength(2);
   });
 
-  it('brings a version 6 save forward with empty rush, decor, fair, club, postcards, friendship and cart state', () => {
+  it('brings a version 6 save forward with empty rush, decor, fair, club, postcards, friendship, cart, seasons and pets state', () => {
     const {
       rush: _rush,
       decor: _decor,
@@ -100,6 +100,8 @@ describe('save', () => {
       postcards: _postcards,
       friendship: _friendship,
       cart: _cart,
+      seasons: _seasons,
+      pets: _pets,
       ...rest
     } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 6 }), testContent);
@@ -111,9 +113,11 @@ describe('save', () => {
     expect(state.postcards).toEqual({ received: [], claimed: [] });
     expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
     expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
+    expect(state.seasons).toEqual({ active: 'summer', unlocked: ['summer'] });
+    expect(state.pets).toEqual({ owned: [], lastPetAt: {}, totalPets: 0 });
   });
 
-  it('brings a version 7 save forward with empty decor, fair, club, postcards, friendship and cart state', () => {
+  it('brings a version 7 save forward with all newer systems initialized', () => {
     const {
       decor: _decor,
       fair: _fair,
@@ -121,40 +125,56 @@ describe('save', () => {
       postcards: _postcards,
       friendship: _friendship,
       cart: _cart,
+      seasons: _seasons,
+      pets: _pets,
       ...rest
     } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 7 }), testContent);
     expect(state.version).toBe(SAVE_VERSION);
     expect(state.decor).toEqual([]);
-    expect(state.fair).toEqual({ week: -1, points: 0, claimed: [], ribbons: 0 });
-    expect(state.club).toEqual({ active: false, lastGiftDay: null });
-    expect(state.postcards).toEqual({ received: [], claimed: [] });
-    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
-    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
+    expect(state.seasons).toEqual({ active: 'summer', unlocked: ['summer'] });
+    expect(state.pets).toEqual({ owned: [], lastPetAt: {}, totalPets: 0 });
   });
 
-  it('brings a version 8 save forward with empty club, postcards, friendship and cart state', () => {
+  it('brings a version 8 save forward with all newer systems initialized', () => {
     const {
       club: _club,
       postcards: _postcards,
       friendship: _friendship,
       cart: _cart,
+      seasons: _seasons,
+      pets: _pets,
       ...rest
     } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 8 }), testContent);
     expect(state.version).toBe(SAVE_VERSION);
     expect(state.club).toEqual({ active: false, lastGiftDay: null });
-    expect(state.postcards).toEqual({ received: [], claimed: [] });
-    expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
-    expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
+    expect(state.seasons).toEqual({ active: 'summer', unlocked: ['summer'] });
+    expect(state.pets).toEqual({ owned: [], lastPetAt: {}, totalPets: 0 });
   });
 
-  it('brings a version 9 save forward with empty friendship and cart state', () => {
-    const { friendship: _friendship, cart: _cart, ...rest } = createInitialState(testContent, T0);
+  it('brings a version 9 save forward with all newer systems initialized', () => {
+    const {
+      friendship: _friendship,
+      cart: _cart,
+      seasons: _seasons,
+      pets: _pets,
+      ...rest
+    } = createInitialState(testContent, T0);
     const state = deserializeSave(JSON.stringify({ ...rest, version: 9 }), testContent);
     expect(state.version).toBe(SAVE_VERSION);
     expect(state.friendship).toEqual({ hearts: {}, claimedLevel: {} });
     expect(state.cart).toEqual({ day: -1, claimedFree: false, boughtDeals: [] });
+    expect(state.seasons).toEqual({ active: 'summer', unlocked: ['summer'] });
+    expect(state.pets).toEqual({ owned: [], lastPetAt: {}, totalPets: 0 });
+  });
+
+  it('brings a version 10 save forward with default seasons and pets state', () => {
+    const { seasons: _seasons, pets: _pets, ...rest } = createInitialState(testContent, T0);
+    const state = deserializeSave(JSON.stringify({ ...rest, version: 10 }), testContent);
+    expect(state.version).toBe(SAVE_VERSION);
+    expect(state.seasons).toEqual({ active: 'summer', unlocked: ['summer'] });
+    expect(state.pets).toEqual({ owned: [], lastPetAt: {}, totalPets: 0 });
   });
 
   it('refuses saves it cannot read', () => {

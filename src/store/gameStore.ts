@@ -4,6 +4,7 @@ import type { Content } from '../content/schema';
 import {
   type ActionResult,
   activateRush,
+  adoptPet,
   buyCartDeal,
   buyDecoration,
   buyQueueSlot,
@@ -28,6 +29,8 @@ import {
   grantPurchase,
   instantRush,
   pause,
+  petCompanion,
+  type PetId,
   queueNeeded,
   refreshCart,
   refreshDaily,
@@ -36,6 +39,8 @@ import {
   restoreLandmark,
   restorePurchases,
   resume,
+  type SeasonId,
+  selectSeason,
   sellGood,
   serializeSave,
   serveCustomer,
@@ -45,6 +50,7 @@ import {
   skipTimer,
   startBatch,
   tipCustomer,
+  unlockSeason,
   upgradePantry,
   upgradeShop,
   type WelcomeBack,
@@ -98,6 +104,14 @@ export type GameStore = {
   claimCartFreeGift(): FailReason | null;
   /** Buys one of today's Daily Market Cart deals. */
   buyCartDeal(dealIndex: number): FailReason | null;
+  /** Unlocks a seasonal street theme for coins and switches to it. */
+  unlockSeason(seasonId: SeasonId): FailReason | null;
+  /** Switches the street's active seasonal theme. */
+  selectSeason(seasonId: SeasonId): FailReason | null;
+  /** Adopts a cozy street companion for coins. */
+  adoptPet(petId: PetId): FailReason | null;
+  /** Pets an active street companion when off cooldown for its cozy gift. */
+  petCompanion(petId: PetId): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -233,6 +247,10 @@ export function createGameStore({
       claimFriendshipReward: (look) => apply(claimFriendshipReward(get().game, content, look, now())),
       claimCartFreeGift: () => apply(claimCartFreeGift(get().game, content, now())),
       buyCartDeal: (dealIndex) => apply(buyCartDeal(get().game, content, dealIndex, now())),
+      unlockSeason: (seasonId) => apply(unlockSeason(get().game, content, seasonId, now())),
+      selectSeason: (seasonId) => apply(selectSeason(get().game, content, seasonId, now())),
+      adoptPet: (petId) => apply(adoptPet(get().game, content, petId, now())),
+      petCompanion: (petId) => apply(petCompanion(get().game, content, petId, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {

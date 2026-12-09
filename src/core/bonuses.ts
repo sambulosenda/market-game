@@ -1,5 +1,6 @@
 import type { Content, LandmarkBonus } from '../content/schema';
 import { decorRushCoinPercent, decorRushSpeedPercent } from './decor';
+import { currentForecast } from './forecast';
 import { isRushActive } from './rush';
 import type { GameState } from './types';
 
@@ -10,20 +11,29 @@ export function activeBonuses(state: GameState, content: Content): LandmarkBonus
     .map((l) => l.bonus);
 }
 
-/** Orders pay their coins times this (restored landmarks plus active Market Rush). */
+/** Orders pay their coins times this (restored landmarks plus active Market Rush & Rush Hour forecast). */
 export function orderCoinMultiplier(state: GameState, content: Content, now: number = state.clock): number {
   let percent = 0;
   for (const b of activeBonuses(state, content)) if (b.type === 'order_coins') percent += b.percent;
-  if (isRushActive(state, now)) percent += content.economy.rush.coinPercent + decorRushCoinPercent(state, content);
+  if (isRushActive(state, now)) {
+    const forecastExtra =
+      currentForecast(content, now).kind === 'rush_hour' ? content.economy.forecast.rushExtraCoinPercent : 0;
+    percent += content.economy.rush.coinPercent + decorRushCoinPercent(state, content) + forecastExtra;
+  }
   return 1 + percent / 100;
 }
 
-/** New batches take their duration times this (restored landmarks plus active Market Rush). */
+/** New batches take their duration times this (restored landmarks plus active Market Rush & Rush Hour forecast). */
 export function batchSpeedMultiplier(state: GameState, content: Content, now: number = state.clock): number {
   let multiplier = 1;
   for (const b of activeBonuses(state, content)) if (b.type === 'batch_speed') multiplier *= 1 - b.percent / 100;
   if (isRushActive(state, now)) {
-    const rushSpeed = Math.min(75, content.economy.rush.speedPercent + decorRushSpeedPercent(state, content));
+    const forecastExtra =
+      currentForecast(content, now).kind === 'rush_hour' ? content.economy.forecast.rushExtraSpeedPercent : 0;
+    const rushSpeed = Math.min(
+      75,
+      content.economy.rush.speedPercent + decorRushSpeedPercent(state, content) + forecastExtra,
+    );
     multiplier *= 1 - rushSpeed / 100;
   }
   return multiplier;

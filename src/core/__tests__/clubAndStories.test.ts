@@ -68,14 +68,15 @@ describe('Market Club membership perks', () => {
     expect(claimClubGift(gifted.state, testContent, T0 + HOUR, 0)).toEqual({ ok: false, reason: 'already_claimed' });
     expect(canClaimClubGift(gifted.state, T0 + DAY, 0)).toBe(true);
 
-    // Weekly Fair: +50% Fair points (order 2 -> 3 pts) and 2x Fair milestone gems (tier 1: 1 -> 2 gems).
-    let faired = refreshFair(gifted.state, testContent, T0, 0);
-    faired = ok(fillOrder(faired, testContent, orders(faired)[0].id, T0 + SEC)).state;
+    // Weekly Fair (at T0 + 2h, outside Fair Festival): +50% Fair points (order 2 -> 3 pts) and 2x Fair milestone gems.
+    const tFair = T0 + 2 * HOUR;
+    let faired = refreshFair(gifted.state, testContent, tFair, 0);
+    faired = ok(fillOrder(faired, testContent, orders(faired)[0].id, tFair + SEC)).state;
     expect(faired.fair.points).toBe(3);
-    faired = ok(fillOrder(faired, testContent, orders(faired)[0].id, T0 + 2 * SEC)).state;
+    faired = ok(fillOrder(faired, testContent, orders(faired)[0].id, tFair + 2 * SEC)).state;
     expect(faired.fair.points).toBe(6);
-    expect(viewFair(faired, testContent, T0 + 2 * SEC, 0).milestones[0].gems).toBe(2);
-    const claimed = ok(claimFairMilestone(faired, testContent, 0, T0 + 3 * SEC));
+    expect(viewFair(faired, testContent, tFair + 2 * SEC, 0).milestones[0].gems).toBe(2);
+    const claimed = ok(claimFairMilestone(faired, testContent, 0, tFair + 3 * SEC));
     expect(claimed.events[0]).toMatchObject({ type: 'fairMilestoneClaimed', gems: 2 });
   });
 });

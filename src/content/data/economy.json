@@ -119,6 +119,56 @@
     "windowSec": 20,
     "bonusCoins": 2
   },
+  "seasons": [
+    { "id": "summer", "name": "Summer Sun", "coins": 0, "ribbons": 0 },
+    { "id": "spring", "name": "Spring Blossom", "coins": 1500, "ribbons": 1 },
+    { "id": "autumn", "name": "Autumn Harvest", "coins": 4000, "ribbons": 2 },
+    { "id": "winter", "name": "Winter Lanterns", "coins": 8000, "ribbons": 3 }
+  ],
+  "forecast": {
+    "windowHours": 2,
+    "cravingBonusPercent": 30,
+    "tipMultiplier": 2,
+    "extraFriendshipHearts": 1,
+    "extraFairPoints": 2,
+    "rushExtraSpeedPercent": 10,
+    "rushExtraCoinPercent": 10
+  },
+  "pets": [
+    {
+      "id": "cat",
+      "name": "Marmalade",
+      "minLevel": 4,
+      "cost": 600,
+      "clubOnly": false,
+      "cooldownSec": 1800,
+      "rewardCoins": 18,
+      "rewardGems": 0,
+      "rushCharge": 1
+    },
+    {
+      "id": "pup",
+      "name": "Biscuit",
+      "minLevel": 9,
+      "cost": 3000,
+      "clubOnly": false,
+      "cooldownSec": 7200,
+      "rewardCoins": 40,
+      "rewardGems": 1,
+      "rushCharge": 0
+    },
+    {
+      "id": "bird",
+      "name": "Pip",
+      "minLevel": 1,
+      "cost": 0,
+      "clubOnly": true,
+      "cooldownSec": 3600,
+      "rewardCoins": 25,
+      "rewardGems": 1,
+      "rushCharge": 1
+    }
+  ],
   "tips": {
     "base": 1,
     "perLevel": 0.5,
@@ -328,7 +378,9 @@
       300,
       700
     ],
-    "speedPercentPerStar": 3
+    "speedPercentPerStar": 3,
+    "goldenOrderCoinPercent": 20,
+    "goldenFairPoints": 1
   },
   "collections": {
     "goodsSetGems": 5,

@@ -4,7 +4,7 @@ import { effectiveNow } from './clock';
 import { recordDaily } from './daily';
 import { demandMap } from './demand';
 import { isFairFeaturedShop, recordFairPoints } from './fair';
-import { goodStars, masterySpeedMultiplier } from './mastery';
+import { goodStars, isGoldenGood, masterySpeedMultiplier } from './mastery';
 import { recipeAvailable } from './orders';
 import { pantrySpace } from './pantry';
 import type { ActionResult, Batch, GameEvent, GameState, ShopState } from './types';
@@ -153,9 +153,17 @@ export function collect(state: GameState, content: Content, shopId: string, now:
     pantry,
     shops: { ...state.shops, [shopId]: { ...shop, queue } },
   };
-  const faired = isFairFeaturedShop(state, content, shopId)
-    ? recordFairPoints(collectedState, taken.length * content.economy.fair.points.themedGood, content)
-    : collectedState;
+  let goldenFairPts = 0;
+  for (const [good, qty] of Object.entries(collected)) {
+    if (isGoldenGood(after, content, good)) goldenFairPts += qty * content.economy.mastery.goldenFairPoints;
+  }
+  const featuredFairPts = isFairFeaturedShop(state, content, shopId)
+    ? taken.length * content.economy.fair.points.themedGood
+    : 0;
+  const faired =
+    featuredFairPts + goldenFairPts > 0
+      ? recordFairPoints(collectedState, featuredFairPts + goldenFairPts, content)
+      : collectedState;
   return {
     ok: true,
     state: recordDaily(faired, 'collect_goods', taken.length),

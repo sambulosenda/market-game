@@ -1,6 +1,7 @@
 import type { Content } from '../content/schema';
 import { effectiveNow } from './clock';
 import { decorRushCoinPercent, decorRushDurationMultiplier, decorRushSpeedPercent } from './decor';
+import { currentForecast } from './forecast';
 import type { ActionResult, GameState, RushState } from './types';
 import { spend } from './wallet';
 
@@ -44,6 +45,9 @@ export function viewRush(state: GameState, content: Content, now: number): RushV
   const active = state.rush.activeUntil > t;
   const charge = Math.min(state.rush.charge, chargeNeeded);
   const streak = state.rush.streakExpiresAt > t ? state.rush.streak : 0;
+  const rushHour = currentForecast(content, t).kind === 'rush_hour';
+  const extraSpeed = rushHour ? content.economy.forecast.rushExtraSpeedPercent : 0;
+  const extraCoins = rushHour ? content.economy.forecast.rushExtraCoinPercent : 0;
   return {
     charge,
     chargeNeeded,
@@ -52,8 +56,8 @@ export function viewRush(state: GameState, content: Content, now: number): RushV
     remainingMs: active ? state.rush.activeUntil - t : 0,
     streak,
     streakRemainingMs: streak > 0 ? state.rush.streakExpiresAt - t : 0,
-    speedPercent: Math.min(75, cfg.speedPercent + decorRushSpeedPercent(state, content)),
-    coinPercent: cfg.coinPercent + decorRushCoinPercent(state, content),
+    speedPercent: Math.min(75, cfg.speedPercent + decorRushSpeedPercent(state, content) + extraSpeed),
+    coinPercent: cfg.coinPercent + decorRushCoinPercent(state, content) + extraCoins,
   };
 }
 

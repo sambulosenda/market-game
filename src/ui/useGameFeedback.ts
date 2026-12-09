@@ -53,6 +53,16 @@ export function useGameFeedback() {
             toast(strings.cart.giftOpened(event.coins, event.gems));
             haptics.success();
           }
+          if (event.type === 'petAdopted') {
+            const pet = content.economy.pets.find((p) => p.id === event.pet);
+            if (pet) toast(strings.pets.adopted(pet.name));
+            haptics.success();
+          }
+          if (event.type === 'petPetted') {
+            const pet = content.economy.pets.find((p) => p.id === event.pet);
+            if (pet) toast(strings.pets.petted(pet.name, event.coins, event.gems, event.rushCharge));
+            haptics.success();
+          }
           if (event.type === 'rushStarted') {
             const { speedPercent, coinPercent } = content.economy.rush;
             toast(strings.rush.started(speedPercent, coinPercent));

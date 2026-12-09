@@ -1,3 +1,5 @@
+import type { SeasonId } from '../core';
+
 export type DayPeriod = 'morning' | 'day' | 'sunset' | 'evening';
 
 export type Atmosphere = {
@@ -6,9 +8,23 @@ export type Atmosphere = {
   skyTint: string;
   /** Subtle warm ground tint at sunset/evening. */
   groundTint: string;
-  /** True during golden hour and evening, lighting up street lamps and fairy lights. */
+  /** True during golden hour, evening, or winter, lighting up street lamps and fairy lights. */
   lightsOn: boolean;
 };
+
+/** Optional seasonal tint overlay layered softly over the street sky. */
+export function seasonOverlayTint(season: SeasonId): string {
+  switch (season) {
+    case 'spring':
+      return 'rgba(255, 200, 218, 0.12)';
+    case 'autumn':
+      return 'rgba(222, 134, 48, 0.16)';
+    case 'winter':
+      return 'rgba(176, 208, 240, 0.2)';
+    case 'summer':
+      return '';
+  }
+}
 
 /**
  * Cozy time-of-day atmosphere derived from the local hour (0..23).

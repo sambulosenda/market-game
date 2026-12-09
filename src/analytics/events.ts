@@ -116,6 +116,18 @@ export function toAnalytics(events: GameEvent[], after: GameState, content: Cont
       case 'freshBaked':
         add('fresh_baked_bonus', { shop: e.shop, count: e.count, coins: e.coins });
         break;
+      case 'seasonUnlocked':
+        add('season_unlocked', { season: e.season });
+        break;
+      case 'seasonSelected':
+        add('season_selected', { season: e.season });
+        break;
+      case 'petAdopted':
+        add('pet_adopted', { pet: e.pet, coins: e.coins });
+        break;
+      case 'petPetted':
+        add('pet_petted', { pet: e.pet, coins: e.coins, gems: e.gems });
+        break;
       case 'goodSold':
         add('good_sold', { good: e.good, qty: e.qty, coins: e.coins });
         break;

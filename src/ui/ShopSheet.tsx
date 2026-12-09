@@ -8,6 +8,7 @@ import {
   demandMap,
   type GameState,
   type GoodDemand,
+  isGoldenGood,
   pantrySpace,
   queueSlotCost,
   recipeAvailable,
@@ -347,6 +348,7 @@ function RecipeRow({
   const hasInputs = recipe.inputs.every((i) => (game.pantry[i.good] ?? 0) >= i.qty);
   const blocked = queueFull || !hasInputs || !shop;
   const mastery = viewMastery(game, content, recipe.output);
+  const golden = isGoldenGood(game, content, recipe.output);
   const neededShort = demand?.short ?? 0;
   const neededCovered = !!demand && demand.total > 0 && demand.short === 0;
   return (
@@ -357,7 +359,12 @@ function RecipeRow({
       haptic={false}
       // A blocked recipe still takes the tap, so the player is told why.
       onPress={() => report(gameStore.getState().startBatch(recipe.shop, recipe.id))}
-      style={[styles.recipe, neededShort > 0 && !blocked && styles.recipeWanted, blocked && styles.recipeBlocked]}
+      style={[
+        styles.recipe,
+        golden && !blocked && styles.recipeGolden,
+        neededShort > 0 && !blocked && styles.recipeWanted,
+        blocked && styles.recipeBlocked,
+      ]}
     >
       <GoodIcon good={recipe.output} size={40} />
       <View style={styles.recipeText}>
@@ -365,6 +372,13 @@ function RecipeRow({
           <Txt variant="label" numberOfLines={1} style={styles.recipeName}>
             {name}
           </Txt>
+          {golden && (
+            <View style={styles.goldenPill}>
+              <Txt variant="small" style={styles.goldenPillText}>
+                {strings.mastery.golden(content.economy.mastery.goldenOrderCoinPercent)}
+              </Txt>
+            </View>
+          )}
           {neededShort > 0 && (
             <View style={styles.needPill}>
               <Txt variant="small" style={styles.pillOnDark}>
@@ -513,6 +527,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     borderColor: colors.primary,
   },
+  recipeGolden: {
+    borderColor: colors.accent,
+  },
+  goldenPill: {
+    backgroundColor: colors.secondary,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  goldenPillText: { color: colors.ink, fontSize: 11, fontWeight: '700' },
   recipeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
   recipeName: { flexShrink: 1 },
   needPill: {

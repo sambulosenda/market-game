@@ -7,7 +7,9 @@ import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
 import { NO_FAIR } from './fair';
 import { NO_FRIENDSHIP } from './friendship';
+import { NO_PETS } from './pets';
 import { NO_RUSH } from './rush';
+import { NO_SEASONS } from './seasons';
 import { NO_POSTCARDS } from './stories';
 import { reconcile } from './state';
 import { type GameState, SAVE_VERSION } from './types';
@@ -78,6 +80,11 @@ export const MIGRATIONS: Migration[] = [
     from: 9,
     migrate: (save) => ({ ...save, friendship: NO_FRIENDSHIP, cart: NO_CART }),
   },
+  {
+    // Version 11 added Seasonal Street Themes and Cozy Street Pets.
+    from: 10,
+    migrate: (save) => ({ ...save, seasons: NO_SEASONS, pets: NO_PETS }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -144,6 +151,9 @@ const saveSchema = z.object({
           'cart_gift',
           'cart_deal',
           'fresh_bonus',
+          'season_unlock',
+          'pet_adopt',
+          'pet_gift',
         ]),
         balance: z.number().int(),
       }),
@@ -202,6 +212,15 @@ const saveSchema = z.object({
     day: z.number().int(),
     claimedFree: z.boolean(),
     boughtDeals: z.array(z.number().int().nonnegative()),
+  }),
+  seasons: z.object({
+    active: z.enum(['summer', 'spring', 'autumn', 'winter']),
+    unlocked: z.array(z.enum(['summer', 'spring', 'autumn', 'winter'])),
+  }),
+  pets: z.object({
+    owned: z.array(z.enum(['cat', 'pup', 'bird'])),
+    lastPetAt: z.record(z.string(), z.number().nonnegative()),
+    totalPets: z.number().int().nonnegative(),
   }),
   rng: z.number().int().nonnegative(),
 });

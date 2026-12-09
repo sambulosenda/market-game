@@ -6,7 +6,7 @@
  */
 import type { GoodQty, Level } from '../content/schema';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /** One batch in a shop's queue. Timers are timestamps, never tickers. */
 export type Batch = {
@@ -56,7 +56,10 @@ export type TransactionReason =
   | 'friendship_reward'
   | 'cart_gift'
   | 'cart_deal'
-  | 'fresh_bonus';
+  | 'fresh_bonus'
+  | 'season_unlock'
+  | 'pet_adopt'
+  | 'pet_gift';
 
 /** One change to the wallet. `amount` is negative for spending. */
 export type Transaction = {
@@ -144,6 +147,25 @@ export type CartState = {
   boughtDeals: number[];
 };
 
+export type SeasonId = 'summer' | 'spring' | 'autumn' | 'winter';
+export type PetId = 'cat' | 'pup' | 'bird';
+
+export type SeasonsState = {
+  /** Currently displayed street season theme. */
+  active: SeasonId;
+  /** Permanently unlocked season themes (Summer is always unlocked). */
+  unlocked: SeasonId[];
+};
+
+export type PetsState = {
+  /** Pets adopted with coins (Pip is available automatically while Market Club is active). */
+  owned: PetId[];
+  /** Timestamp when each pet was last petted for a gift. */
+  lastPetAt: Record<string, number>;
+  /** Total number of times the player has petted street companions. */
+  totalPets: number;
+};
+
 /** A slot on the order board holds an order, or is empty until `refillAt`. */
 export type OrderSlot = { order: Order } | { refillAt: number };
 
@@ -215,6 +237,10 @@ export type GameState = {
   friendship: FriendshipState;
   /** Daily Market Cart (traveling merchant) offers and free mystery box. */
   cart: CartState;
+  /** Switchable seasonal street themes. */
+  seasons: SeasonsState;
+  /** Cozy adoptable street pets and petting cooldowns. */
+  pets: PetsState;
   /** State of the random number generator, so order generation can be replayed. */
   rng: number;
 };
@@ -249,6 +275,10 @@ export type GameEvent =
   | { type: 'friendshipRewardClaimed'; look: number; level: number; gems: number }
   | { type: 'cartGiftClaimed'; coins: number; gems: number }
   | { type: 'cartDealBought'; dealIndex: number; good: string }
+  | { type: 'seasonUnlocked'; season: SeasonId }
+  | { type: 'seasonSelected'; season: SeasonId }
+  | { type: 'petAdopted'; pet: PetId; coins: number }
+  | { type: 'petPetted'; pet: PetId; coins: number; gems: number; rushCharge: number }
   | { type: 'orderCooldownSkipped'; slotIndex: number; gems: number }
   | { type: 'collectionSetClaimed'; set: string; gems: number }
   | { type: 'purchaseGranted'; product: string; gems: number; coins: number }
@@ -294,6 +324,11 @@ export type FailReason =
   | 'slot_not_waiting'
   | 'nothing_needed'
   | 'unknown_deal'
-  | 'reward_not_ready';
+  | 'reward_not_ready'
+  | 'unknown_season'
+  | 'season_locked'
+  | 'unknown_pet'
+  | 'pet_not_owned'
+  | 'pet_on_cooldown';
 
 export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: FailReason };

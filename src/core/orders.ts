@@ -3,8 +3,10 @@ import { extraOrderSlots, orderCoinMultiplier } from './bonuses';
 import { effectiveNow } from './clock';
 import { recordDaily } from './daily';
 import { recordFairPoints } from './fair';
+import { currentForecast } from './forecast';
 import { addFriendship } from './friendship';
 import { addXp } from './levels';
+import { goldenOrderCoinMultiplier } from './mastery';
 import { nextRandom, pickWeighted } from './rng';
 import { chargeRush } from './rush';
 import type { ActionResult, GameEvent, GameState, Order, OrderSlot } from './types';
@@ -55,12 +57,13 @@ export function baseOrderCoins(content: Content, items: Order['items']): number 
   return Math.round(value * coinMultiplier * (1 + extraKindBonus * (items.length - 1)));
 }
 
-/** Coins the order pays if filled now, with landmark, rush and special bonuses. */
+/** Coins the order pays if filled now, with landmark, rush, special and 5-star Golden Mastery bonuses. */
 export function orderCoins(state: GameState, content: Content, order: Order, now: number = state.clock): number {
   const t = effectiveNow(state, now);
   const specialBonus =
     order.special && order.special.expiresAt > t ? 1 + content.economy.orders.special.coinBonusPercent / 100 : 1;
-  return Math.round(order.coins * orderCoinMultiplier(state, content, t) * specialBonus);
+  const goldenBonus = goldenOrderCoinMultiplier(state, content, order.items);
+  return Math.round(order.coins * orderCoinMultiplier(state, content, t) * specialBonus * goldenBonus);
 }
 
 export function canFillOrder(state: GameState, order: Order): boolean {
@@ -191,7 +194,10 @@ export function fillOrder(state: GameState, content: Content, orderId: number, n
   const charged = chargeRush(paid, content, t, 1, true);
   const vipLook = specialActive ? 1 + (order.id % content.economy.collections.customerLooks) : undefined;
   const friended = addFriendship(charged, content, vipLook, content.economy.friendship.points.specialOrder);
-  const fairPts = specialActive ? content.economy.fair.points.specialOrder : content.economy.fair.points.order;
+  const forecastFair =
+    currentForecast(content, t).kind === 'fair_festival' ? content.economy.forecast.extraFairPoints : 0;
+  const fairPts =
+    (specialActive ? content.economy.fair.points.specialOrder : content.economy.fair.points.order) + forecastFair;
   const faired = recordFairPoints(friended.state, fairPts, content);
   const counted = recordDaily(recordDaily(faired, 'fill_orders', 1), 'earn_coins', coins);
   const levelled = addXp(counted, content, order.xp, t);

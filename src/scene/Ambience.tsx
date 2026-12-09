@@ -10,6 +10,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 
+import type { SeasonId } from '../core';
 import type { DayPeriod } from './atmosphere';
 import { GROUND_Y, LOT_WIDTH, lotX, SHOP_BASE_Y } from './layout';
 
@@ -102,68 +103,91 @@ function Cloud({
   );
 }
 
-/** Floating blossom petals by day and warm twinkling fireflies by evening. */
+/** Floating petals/leaves/snowflakes by season, or warm twinkling fireflies in summer/spring evening. */
 export function StreetParticles({
   width,
   clock,
   period,
+  season = 'summer',
   still,
 }: {
   width: number;
   clock: SharedValue<number>;
   period: DayPeriod;
+  season?: SeasonId;
   still: boolean;
 }) {
   if (still) return null;
-  const fireflies = period === 'evening';
+  const fireflies = period === 'evening' && (season === 'summer' || season === 'spring');
   return (
     <Group>
       {PARTICLES.map((p, i) => (
         <Particle
           key={i}
+          index={i}
           xFrac={p.xFrac}
           yFrac={p.yFrac}
           seed={p.seed}
           width={width}
           clock={clock}
           firefly={fireflies}
+          season={season}
         />
       ))}
     </Group>
   );
 }
 
+const AUTUMN_COLORS = ['#D96B27', '#E8A838', '#C4452B'];
+
 function Particle({
+  index,
   xFrac,
   yFrac,
   seed,
   width,
   clock,
   firefly,
+  season,
 }: {
+  index: number;
   xFrac: number;
   yFrac: number;
   seed: number;
   width: number;
   clock: SharedValue<number>;
   firefly: boolean;
+  season: SeasonId;
 }) {
   const transform = useDerivedValue(() => {
-    const p = (clock.value * (firefly ? 2 : 3) + seed) % 1;
+    const speed = firefly ? 2 : season === 'winter' ? 2.4 : 3;
+    const p = (clock.value * speed + seed) % 1;
     if (firefly) {
       const x = xFrac * width + Math.sin(p * Math.PI * 2 + seed * 10) * 18;
       const y = 70 + yFrac * (GROUND_Y - 70) + Math.cos(p * Math.PI * 2) * 14;
       return [{ translateX: x }, { translateY: y }];
     }
-    const x = ((xFrac + p * 0.14) % 1) * width + Math.sin(p * Math.PI * 6) * 8;
-    const y = 30 + p * (GROUND_Y - 20);
+    const drift = season === 'winter' ? 0.05 : 0.14;
+    const x = ((xFrac + p * drift) % 1) * width + Math.sin(p * Math.PI * 6) * 8;
+    const y = 26 + p * (GROUND_Y - 16);
     return [{ translateX: x }, { translateY: y }];
   });
   const opacity = useDerivedValue(() => {
     const p = (clock.value * (firefly ? 4 : 3) + seed) % 1;
     if (firefly) return 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(p * Math.PI * 2));
-    return Math.sin(p * Math.PI) * 0.72;
+    return Math.sin(p * Math.PI) * (season === 'winter' ? 0.85 : 0.76);
   });
+
+  const color =
+    season === 'winter'
+      ? '#FFFFFF'
+      : season === 'autumn'
+        ? AUTUMN_COLORS[index % AUTUMN_COLORS.length]
+        : season === 'spring'
+          ? index % 2 === 0
+            ? '#F9A8C0'
+            : '#FFD4E2'
+          : '#FBD2DA';
 
   return (
     <Group transform={transform} opacity={opacity}>
@@ -172,8 +196,13 @@ function Particle({
           <Circle cx={0} cy={0} r={7} color="rgba(255, 224, 120, 0.3)" />
           <Circle cx={0} cy={0} r={2.5} color="#FFF3B0" />
         </>
+      ) : season === 'winter' ? (
+        <>
+          <Circle cx={0} cy={0} r={4.5} color="rgba(255,255,255,0.35)" />
+          <Circle cx={0} cy={0} r={2.5} color={color} />
+        </>
       ) : (
-        <Circle cx={0} cy={0} r={3} color="#FBD2DA" />
+        <Circle cx={0} cy={0} r={season === 'autumn' ? 3.8 : 3.2} color={color} />
       )}
     </Group>
   );

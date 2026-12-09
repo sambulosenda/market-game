@@ -3,7 +3,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import { customerArt } from '../art';
 import { content } from '../content';
-import { canFillOrder, type Order, orderCoins, shopForGood, viewRush } from '../core';
+import { canFillOrder, currentForecast, type Order, orderCoins, shopForGood, viewRush } from '../core';
 import { shop } from '../purchases';
 import { gameStore, useGame } from '../store';
 import { AlbumButton } from './AlbumSheet';
@@ -76,6 +76,7 @@ export function OrderBoard() {
         <DecorButton />
         <AlbumButton />
       </ScrollView>
+      <ForecastStrip now={now} />
       <RushBar now={now} />
       {ordered.map(({ slot, index }) =>
         'order' in slot ? (
@@ -88,6 +89,42 @@ export function OrderBoard() {
         {strings.ordersHint}
       </Txt>
     </ScrollView>
+  );
+}
+
+/** Live 2-hour Market Forecast surge banner. */
+function ForecastStrip({ now }: { now: number }) {
+  const f = currentForecast(content, now);
+  const cfg = content.economy.forecast;
+  const info =
+    f.kind === 'sweet_tooth'
+      ? { title: strings.forecast.sweet_tooth.title, desc: strings.forecast.sweet_tooth.desc(cfg.cravingBonusPercent) }
+      : f.kind === 'busy_cobblestones'
+        ? {
+            title: strings.forecast.busy_cobblestones.title,
+            desc: strings.forecast.busy_cobblestones.desc(cfg.tipMultiplier, cfg.extraFriendshipHearts),
+          }
+        : f.kind === 'fair_festival'
+          ? { title: strings.forecast.fair_festival.title, desc: strings.forecast.fair_festival.desc(cfg.extraFairPoints) }
+          : {
+              title: strings.forecast.rush_hour.title,
+              desc: strings.forecast.rush_hour.desc(cfg.rushExtraSpeedPercent, cfg.rushExtraCoinPercent),
+            };
+  return (
+    <View style={styles.forecast}>
+      <View style={styles.forecastHead}>
+        <Txt variant="small" style={styles.forecastTitle}>
+          {info.title}
+        </Txt>
+        <View style={styles.grow} />
+        <Txt variant="small" soft style={styles.tabular}>
+          {strings.remaining(f.remainingMs)}
+        </Txt>
+      </View>
+      <Txt variant="small" soft>
+        {info.desc}
+      </Txt>
+    </View>
   );
 }
 
@@ -400,6 +437,17 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     gap: space.xs,
   },
+  forecast: {
+    backgroundColor: colors.secondary,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    gap: 1,
+  },
+  forecastHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  forecastTitle: { fontWeight: '700', color: colors.ink },
   rushReady: {
     backgroundColor: colors.primary,
     borderColor: colors.primaryEdge,

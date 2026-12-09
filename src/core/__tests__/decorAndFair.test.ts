@@ -84,17 +84,17 @@ describe('weekly Market Fair', () => {
     const v0 = viewFair(s, testContent, T0, 0);
     const featuredShop = v0.theme.shop;
 
-    // Fill 1 normal order (+2 pts) and serve 1 craving (+3 pts) => 5 pts (reaches tier 1 at 4 pts).
+    // Fill 1 normal order (+2 pts + 2 Fair Festival forecast bonus at T0) and serve 1 craving (+3 pts) => 7 pts.
     s = ok(fillOrder(s, testContent, orders(s)[0].id, T0 + SEC)).state;
     s = ok(serveCustomer(s, testContent, 'loaf', T0 + 2 * SEC, 1)).state;
-    expect(s.fair.points).toBe(5);
+    expect(s.fair.points).toBe(7);
     expect(fairWaiting(s, testContent)).toBe(1);
 
     // Collecting from the featured shop grants themedGood (+1 pt each).
     if (featuredShop === 'bakery') {
       s = ok(startBatch(s, testContent, 'bakery', 'loaf', T0 + 3 * SEC)).state;
       s = ok(collect(s, testContent, 'bakery', T0 + 5 * MIN)).state;
-      expect(s.fair.points).toBe(6);
+      expect(s.fair.points).toBe(8);
     }
 
     // Claim tier 1 (4 pts): 10*level coins + 1 gem.
