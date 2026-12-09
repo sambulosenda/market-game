@@ -69,7 +69,12 @@ export function Hud() {
 
   return (
     <View style={styles.bar}>
-      <View style={styles.level} accessible accessibilityLabel={strings.a11y.levelProgress(level, xp, nextXp)}>
+      <Bouncy
+        style={styles.level}
+        accessibilityRole="button"
+        accessibilityLabel={strings.a11y.levelProgress(level, xp, nextXp)}
+        onPress={() => openSheet({ kind: 'levelPreview' })}
+      >
         <View style={styles.star}>
           <CurrencyIcon kind="xp" size={40} />
           <Txt variant="label" style={styles.starText}>
@@ -79,7 +84,7 @@ export function Hud() {
         <View style={styles.xp}>
           <ProgressBar progress={progress} color={colors.accent} height={10} />
         </View>
-      </View>
+      </Bouncy>
 
       <Animated.View style={[styles.pill, coinPop]}>
         <View ref={coin} collapsable={false}>

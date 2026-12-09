@@ -114,6 +114,29 @@ describe('walking customers', () => {
     expect(customerPose(tipped.customers[0], now + 5000).tip).toBe(-1);
   });
 
+  it('spawns customers with cravings from the pool and records tip amounts', () => {
+    let crowd = emptyCrowd(T0, 11);
+    let sawCraving = false;
+    for (let t = T0; t <= T0 + 180_000; t += 250) {
+      crowd = stepCrowd(crowd, t, [0, 1], WIDTH, ['loaf', 'butter']);
+      const cravings = crowd.customers.filter((c) => !!c.craving && c.tippedAt === null && c.leaveAt > t);
+      expect(cravings.length).toBeLessThanOrEqual(2);
+      if (cravings.length > 0) {
+        sawCraving = true;
+        const c = cravings[0];
+        expect(['loaf', 'butter']).toContain(c.craving);
+        // Tapping the thought bubble above their head hits the customer too.
+        const pose = customerPose(c, Math.max(t, c.arriveAt));
+        if (pose.visible && Math.max(t, c.arriveAt) < c.leaveAt) {
+          expect(customerAt(crowd, pose.x, CUSTOMER_BASE_Y - 95, Math.max(t, c.arriveAt))?.id).toBe(c.id);
+        }
+        const rewarded = markTipped(crowd, c.id, t, 15);
+        expect(rewarded.customers.find((x) => x.id === c.id)?.tipAmount).toBe(15);
+      }
+    }
+    expect(sawCraving).toBe(true);
+  });
+
   it('plan the same street from the same seed', () => {
     const a = run(emptyCrowd(T0, 42), T0, 120_000, [0, 1]);
     const b = run(emptyCrowd(T0, 42), T0, 120_000, [0, 1]);

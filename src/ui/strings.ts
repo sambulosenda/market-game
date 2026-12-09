@@ -30,12 +30,19 @@ export const strings = {
   // Shop sheet
   shopLevel: (level: number, max: number) => `Level ${level} of ${max}`,
   queue: (used: number, size: number) => `Queue ${used}/${size}`,
+  queueNeeded: 'Queue needed',
   collect: (n: number) => (n === 1 ? 'Collect 1' : `Collect ${n}`),
+  collectAll: (n: number) => `Collect all (${n})`,
+  freshBaked: (coins: number) => `Fresh out of the oven! +${coins} bonus coins!`,
   queueFull: 'The queue is full. Collect something to make room.',
+  queueCancelHint: 'Tap an up-next slot to cancel and return its ingredients.',
+  batchCancelled: 'Removed from queue. Ingredients returned.',
   ready: 'Ready',
   waiting: 'Up next',
   emptySlot: 'Empty',
   recipes: 'Make',
+  needBadge: (n: number) => `Need ${n}`,
+  queuedBadge: 'On order',
   needs: 'Needs',
   have: (owned: number, needed: number) => `${owned}/${needed}`,
   recipeAtLevel: (level: number) => `Unlocks at level ${level}`,
@@ -59,14 +66,176 @@ export const strings = {
   orders: 'Orders',
   fill: 'Fill',
   skip: 'Skip',
+  specialOrder: 'Special',
+  specialOrderBy: (name: string) => `${name}'s Special`,
+  orderReady: 'Ready to fill',
   nextOrderIn: (time: string) => `New order in ${time}`,
-  ordersHint: 'Make what customers ask for, then fill their orders for coins.',
+  ordersHint: 'Tap any item to jump to its shop. Fill orders to charge Market Rush.',
+
+  // Market Rush & Streaks
+  rush: {
+    title: 'Market Rush',
+    charge: (n: number, needed: number) => `${n}/${needed}`,
+    start: 'Start Market Rush!',
+    hint: (speed: number, coins: number) => `${speed}% faster baking · +${coins}% order coins`,
+    active: (time: string) => `Market Rush · ${time}`,
+    started: (speed: number, coins: number) => `Market Rush! ${speed}% faster & +${coins}% coins!`,
+    streak: (n: number) => `${n}× streak`,
+  },
+
+  // Street customers & named townspeople
+  townspeople: [
+    { name: 'Clara', bio: 'Never misses morning scones.' },
+    { name: 'Arthur', bio: 'Collects antique teapots.' },
+    { name: 'Mei', bio: 'Knows every recipe in town.' },
+    { name: 'Barnaby', bio: 'Always saves room for cake.' },
+    { name: 'Nora', bio: 'Paints the street at sunset.' },
+    { name: 'Theo', bio: 'Hurrying to catch the 8:15.' },
+    { name: 'Poppy', bio: 'Brings home lavender every week.' },
+    { name: 'Gideon', bio: 'Retired baker with high standards.' },
+  ] as const,
+  customerName: (look: number) => strings.townspeople[(look - 1) % strings.townspeople.length]?.name ?? `Customer ${look}`,
+  customerBio: (look: number) => strings.townspeople[(look - 1) % strings.townspeople.length]?.bio ?? '',
+  customer: {
+    served: (who: string, good: string, coins: number) => `Served ${who}'s ${good} for ${coins} coins!`,
+    wants: (who: string, good: string) => `${who} is craving ${good}.`,
+  },
+
+  // Street decorations
+  decor: {
+    button: 'Decor',
+    title: 'Street decor',
+    subtitle: (owned: number, total: number) => `${owned} of ${total} placed`,
+    hint: 'Decorate your street with permanent charm upgrades and active-play bonuses.',
+    sectionDecor: 'Street charm',
+    sectionSeasons: 'Street seasons',
+    seasonsHint: 'Switch seasons anytime once unlocked via Fair Ribbons, coins, or Market Club.',
+    seasonActive: 'Active',
+    seasonUse: 'Use',
+    seasonRibbonHint: (ribbons: number) => `Free at ${ribbons} ${plural(ribbons, 'Fair Ribbon', 'Fair Ribbons')}`,
+    sectionPets: 'Street pets',
+    petsHint: 'Adopt cozy companions that live on your street and share gifts when petted.',
+    buy: 'Place',
+    placed: 'Placed',
+    unlocksAt: (level: number) => `Unlocks at level ${level}`,
+    placedToast: (name: string) => `${name} added to your street!`,
+    bonus: {
+      tip_coins: (percent: number) => `Customer tips pay ${percent}% more coins`,
+      craving_coins: (percent: number) => `Street cravings pay ${percent}% more coins`,
+      rush_duration: (percent: number) => `Market Rush lasts ${percent}% longer`,
+      rush_coins: (percent: number) => `Market Rush adds +${percent}% extra order coins`,
+      rush_speed: (percent: number) => `Market Rush bakes ${percent}% faster`,
+      fair_gems: (gems: number) => `+${gems} bonus ${plural(gems, 'gem', 'gems')} on weekly Fair completion`,
+    },
+  },
+
+  // Cozy street pets
+  pets: {
+    adopt: 'Adopt',
+    clubBadge: 'Market Club',
+    petNow: 'Pet ♥',
+    readyIn: (time: string) => `Ready in ${time}`,
+    adopted: (name: string) => `${name} moved onto Market Street!`,
+    sleeping: (name: string, time: string) => `${name} is napping · ready in ${time}`,
+    petted: (name: string, coins: number, gems: number, rush: number) => {
+      const parts = [
+        coins > 0 ? `+${coins} coins` : '',
+        gems > 0 ? `+${gems} ${plural(gems, 'gem', 'gems')}` : '',
+        rush > 0 ? `+${rush} Rush` : '',
+      ].filter(Boolean);
+      return `${name} loved that! ${parts.join(' · ')}`;
+    },
+    desc: {
+      cat: 'Bakery Cat · Naps by the Bakery',
+      pup: 'Market Pup · Trots along the street',
+      bird: 'Songbird · Perches on shop signs',
+    } as Record<string, string>,
+  },
+
+  // Live 2-hour Market Forecast surges
+  forecast: {
+    sweet_tooth: {
+      title: 'Sweet Tooth Hour',
+      desc: (percent: number) => `Street cravings pay +${percent}% coins`,
+    },
+    busy_cobblestones: {
+      title: 'Busy Cobblestones',
+      desc: (mult: number, hearts: number) => `${mult}× street tips & +${hearts} extra Friendship heart`,
+    },
+    fair_festival: {
+      title: 'Fair Festival Hour',
+      desc: (pts: number) => `+${pts} bonus Weekly Fair points per order`,
+    },
+    rush_hour: {
+      title: 'Market Rush Hour',
+      desc: (speed: number, coins: number) => `Market Rush gains +${speed}% speed & +${coins}% coins`,
+    },
+  },
+
+  // Weekly Market Fair
+  fair: {
+    button: 'Fair',
+    endsIn: (time: string) => `Ends in ${time}`,
+    featured: (shopName: string) => `Featured shop: ${shopName}`,
+    howToEarn: (order: number, special: number, craving: number, themed: number, shopName: string) =>
+      `+${order} pts per order · +${special} special · +${craving} craving · +${themed} per ${shopName} good`,
+    points: (n: number, max: number) => `${n} / ${max} pts`,
+    milestone: (pts: number) => `${pts} points`,
+    ribbonBonus: '+1 Fair Ribbon',
+    ribbons: (n: number) => `${n} ${plural(n, 'Fair Ribbon', 'Fair Ribbons')}`,
+    claim: 'Claim',
+    claimed: 'Claimed',
+    ribbonWon: 'Weekly Market Fair complete! You earned a Fair Ribbon!',
+  },
+
+  // Level progress preview popup
+  levelPreview: {
+    title: (level: number) => `Level ${level}`,
+    xpProgress: (xp: number, next: number) => `${strings.number(xp)} / ${strings.number(next)} XP`,
+    maxLevel: 'You reached the top level of Market Street!',
+    nextUp: (nextLevel: number) => `Coming at Level ${nextLevel}`,
+    streetStats: (decorOwned: number, decorTotal: number, ribbons: number) =>
+      `Decor: ${decorOwned}/${decorTotal} · ${strings.fair.ribbons(ribbons)}`,
+  },
+
+  // Townsperson friendship levels
+  friendship: {
+    titles: ['Acquaintance', 'Neighbor', 'Regular', 'Bestie', 'Close Friend', 'Beloved'],
+    level: (lv: number, title: string) => `♥ Lv ${lv} · ${title}`,
+    hearts: (n: number, next: number) => `${n}/${next} ♥`,
+    maxed: 'Max friendship ♥',
+    bestiePerk: (percent: number) => `Bestie · +${percent}% tips`,
+    claim: 'Claim',
+    levelUp: (name: string, lv: number) => `${name} reached Friendship Lv ${lv}! Check Album for gems.`,
+  },
+
+  // Daily Market Cart (traveling merchant)
+  cart: {
+    button: 'Cart',
+    title: 'Market cart',
+    newIn: (time: string) => `Fresh stock in ${time}`,
+    freeTitle: 'Daily mystery gift',
+    freeClubNote: 'Market Club bonus: +1 extra gem!',
+    claimFree: 'Open gift',
+    claimed: 'Taken',
+    dealsHeading: "Today's deals",
+    buyGood: (qty: number, name: string) => `${qty}× ${name}`,
+    tradeGood: (qty: number, name: string) => `Trade ${qty}× ${name}`,
+    buy: 'Buy',
+    trade: 'Trade',
+    done: 'Done',
+    giftOpened: (coins: number, gems: number) => `Opened daily gift: +${coins} coins & +${gems} gems!`,
+  },
 
   // Pantry
   pantry: 'Pantry',
   pantryEmpty: 'Nothing yet. Make something!',
   pantryCount: (n: number, capacity: number) => `${n}/${capacity}`,
-  pantryFull: 'Your pantry is full. Fill an order to make room.',
+  pantryFull: 'Your pantry is full. Fill an order or sell surplus goods to make room.',
+  pantrySellHint: 'Tap a good to sell surplus stock for coins.',
+  pantryNeededWarning: (n: number) => `Needed by open orders/landmarks (${n})`,
+  sellOne: (coins: number) => `Sell 1 for ${coins}`,
+  soldGood: (name: string, coins: number) => `Sold ${name} for ${coins} coins.`,
   pantryUpgradeGain: (capacity: number) => `Room for ${capacity}`,
   pantryMaxLevel: 'Your pantry is as big as it gets.',
 
@@ -111,7 +280,10 @@ export const strings = {
       `The ${shop.toLowerCase()} will hold one more thing in its queue, for good, for ${gems} ${plural(gems, 'gem', 'gems')}.`,
     spend: 'Spend',
     keep: 'Keep my gems',
+    getGems: 'Get gems',
     short: (have: number) => `You have ${have} ${plural(have, 'gem', 'gems')}.`,
+    refreshOrder: 'Now',
+    instantRush: 'Rush now',
   },
 
   // Daily goals and the gift calendar
@@ -161,23 +333,105 @@ export const strings = {
     deleteConfirm: 'Delete everything',
   },
 
-  // The gem shop
+  // The gem shop & Market Club
   gemShop: {
-    title: 'Gem shop',
-    subtitle: 'Gems finish timers and add queue slots',
+    button: 'Shop',
+    title: 'Market shop',
+    subtitle: 'Support Market Street & save time',
     loading: 'Opening the shop…',
     unreachable: 'The shop cannot be reached right now. Check your connection and try again.',
     bundle: 'Starter bundle',
     pack: 'Gems',
+    products: {
+      'marketstreet.starter_bundle': 'Starter bundle',
+      'marketstreet.baker_bundle': 'Master Baker bundle',
+      'marketstreet.gems_small': 'Handful of gems',
+      'marketstreet.gems_medium': 'Pouch of gems',
+      'marketstreet.gems_large': 'Chest of gems',
+      'marketstreet.club_monthly': 'Monthly Club',
+      'marketstreet.club_annual': 'Annual Club',
+    } as Record<string, string>,
+    badges: {
+      starter: 'Best starter deal',
+      popular: 'Most popular',
+      best_value: 'Best value',
+      annual: 'Save 50%',
+    },
+    club: {
+      title: 'Market Club',
+      activeTitle: 'Market Club active',
+      tagline: 'Cozy VIP perks for your whole street',
+      perks: (slots: number, dailyGems: number, fairMult: number, fairBonus: number) => [
+        `+${slots} free queue slot in every shop`,
+        `+${dailyGems} daily gems to claim every day`,
+        `${fairMult}× Weekly Fair gems & +${fairBonus}% Fair points`,
+        'Faster Market Rush charging on every streak',
+        'All 4 seasonal street themes & Pip the Songbird',
+      ],
+      monthly: 'Monthly',
+      annual: 'Annual',
+      claimDaily: (gems: number) => `Claim +${gems} daily gems`,
+      claimedToday: 'Daily Club gems claimed ✓',
+      fairUpsell: 'Market Club members earn 2× Fair gems & +50% points',
+      fairActive: 'Market Club active: 2× Fair gems & +50% points ✓',
+      joined: 'Welcome to Market Club! Your street perks are active.',
+      legal: 'Subscriptions renew automatically unless cancelled in your App Store / Google Play settings at least 24 hours before renewal.',
+    },
+    sectionBundles: 'Special bundles',
+    sectionPacks: 'Gem packs',
     once: 'One per player',
     owned: 'Owned',
     thanks: 'Thank you! Your purchase has been added.',
     failed: 'The purchase did not go through. You have not been charged.',
-    note: 'Everything in the game can be earned by playing. Purchases only save time.',
+    note: 'Everything in the game can be earned by playing. Purchases support our tiny studio and save time.',
     restore: 'Restore purchases',
     restored: 'Your purchases have been restored.',
     nothingToRestore: 'There was nothing to restore.',
     restoreFailed: 'Purchases could not be restored. Try again later.',
+  },
+
+  // Milestone townsperson postcards
+  postcards: {
+    sectionTitle: 'Postcards',
+    badge: 'New postcard!',
+    from: (name: string) => `From ${name}`,
+    keep: (gems: number) => (gems > 0 ? `Keep postcard (+${gems} gems)` : 'Keep postcard'),
+    claim: 'Claim',
+    locked: 'Keep growing your street to receive more postcards.',
+    notes: {
+      dairy_opened: {
+        title: 'Fresh milk on the lane!',
+        body: 'Nothing beats fresh butter right next to the bakery. I already told half the neighbourhood to queue up!',
+      },
+      fountain_restored: {
+        title: 'Water in the square again',
+        body: 'I brought my sketchbook as soon as I heard the fountain running. Market Street is starting to feel magical.',
+      },
+      flowers_opened: {
+        title: 'Petals down the pavement',
+        body: 'The whole street smells like lavender and fresh roses now. You have turned this little corner into my favourite place.',
+      },
+      first_decor: {
+        title: 'Looking proper festive!',
+        body: 'Spotted your new street decor on my walk over for cake. The neighbours have not stopped smiling all morning.',
+      },
+      preserves_opened: {
+        title: 'Jars glowing in the window',
+        body: 'Strawberry jam, honey, and marmalade lined up like jewels! Save a jar of lemon curd for me next batch.',
+      },
+      clocktower_restored: {
+        title: 'Right on the chime',
+        body: 'For the first time all year I caught the 8:15 without sprinting. Thank you for bringing the old clock back to life!',
+      },
+      cafe_opened: {
+        title: 'Coffee & morning scones',
+        body: 'Sitting by the café window with a warm latte feels like home. Here is to many more cosy mornings on Market Street!',
+      },
+      bandstand_restored: {
+        title: 'Music on Market Street',
+        body: 'Forty years ago I baked my first loaf across from this bandstand. Hearing music fill the square again brings a tear to my eye.',
+      },
+    } as Record<string, { title: string; body: string }>,
   },
 
   // The album of goods and customers
@@ -191,12 +445,13 @@ export const strings = {
     unknown: '???',
     claim: 'Claim',
     claimed: 'Claimed',
-    newCustomer: 'A new customer joined your album.',
+    newCustomer: (name: string) => `${name} joined your album!`,
   },
 
   // Shop mastery: stars a good earns for being made
   mastery: {
     hint: (percent: number) => `Each star a good earns makes it ${percent}% quicker to make.`,
+    golden: (percent: number) => `Golden · +${percent}% coins`,
     count: (made: number, nextAt: number) => `${made}/${nextAt}`,
     earned: (good: string, stars: number, percent: number) =>
       `${good} earned ${stars === 1 ? 'its first star' : `star ${stars}`}. Now ${percent}% quicker to make.`,
@@ -230,6 +485,16 @@ export const strings = {
     already_claimed: 'You have already claimed that.',
     level_too_low: 'You need a higher level for that.',
     recipe_locked: 'That recipe is still locked.',
+    batch_already_started: 'That batch has already started.',
+    rush_not_ready: 'Fill more orders to charge Market Rush.',
+    rush_already_active: 'Market Rush is already active.',
+    milestone_not_done: 'Earn more Fair points to unlock that reward.',
+    club_not_active: 'Join Market Club to claim daily Club gems.',
+    slot_not_waiting: 'That order slot is already ready.',
+    nothing_needed: 'Orders and landmarks do not need anything from this shop right now.',
+    reward_not_ready: 'Earn more friendship hearts first.',
+    season_locked: 'Unlock that season with coins, Fair Ribbons, or Market Club.',
+    pet_on_cooldown: 'Your companion is resting right now.',
   } as Partial<Record<FailReason, string>>,
   failOther: 'That did not work. Try again.',
 
@@ -270,6 +535,19 @@ export const strings = {
     pantryButton: (n: number, capacity: number) => `Pantry, ${n} of ${capacity} goods. Opens the pantry.`,
     pantryItem: (name: string, n: number) => `${name}, ${n}`,
     makeRecipe: (name: string, duration: string) => `Make ${name}, takes ${duration}`,
+    cancelBatch: (name: string) => `Cancel queued ${name} and return ingredients`,
+    goToShopFor: (name: string, shop: string) => `${name}. Tap to open ${shop}`,
+    streetDock: 'Quick jump to shops and landmarks',
+    rushActivate: 'Start Market Rush boost',
+    collectAllButton: (n: number) => `Collect all ${n} ready ${plural(n, 'good', 'goods')}`,
+    decorButton: (affordable: number) =>
+      affordable > 0 ? `Street decor, ${affordable} ready to buy` : 'Street decor',
+    fairButton: (waiting: number) =>
+      waiting > 0 ? `Market Fair, ${waiting} ${plural(waiting, 'reward', 'rewards')} to claim` : 'Market Fair',
+    shopButton: (waiting: number) =>
+      waiting > 0 ? 'Market shop, daily Club gems ready to claim' : 'Market shop',
+    cartButton: (waiting: number) =>
+      waiting > 0 ? 'Market cart, free daily gift waiting' : 'Market cart',
     lockedRecipe: (name: string, why: string) => `${name}, locked. ${why}`,
     need: (name: string, owned: number, needed: number) => `${name}, have ${owned}, need ${needed}`,
     orderItem: (name: string, qty: number, owned: number) => `${qty} ${name}, you have ${owned}`,

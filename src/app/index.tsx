@@ -8,15 +8,20 @@ import { RewardFx } from '@/ui/fx/RewardFx';
 import { Hud } from '@/ui/Hud';
 import { Toasts } from '@/ui/kit';
 import { AlbumSheet } from '@/ui/AlbumSheet';
+import { CartSheet } from '@/ui/CartSheet';
 import { DailySheet } from '@/ui/DailySheet';
+import { DecorSheet } from '@/ui/DecorSheet';
+import { FairSheet } from '@/ui/FairSheet';
 import { GemShopSheet } from '@/ui/GemShopSheet';
 import { LandmarkSheet } from '@/ui/LandmarkSheet';
+import { LevelPreviewSheet } from '@/ui/LevelPreviewSheet';
 import { LevelUpPopup } from '@/ui/LevelUpPopup';
 import { OrderBoard } from '@/ui/OrderBoard';
 import { PantrySheet } from '@/ui/PantrySheet';
+import { PostcardPopup } from '@/ui/PostcardPopup';
 import { SettingsSheet } from '@/ui/SettingsSheet';
 import { ShopSheet } from '@/ui/ShopSheet';
-import { StreetPlaces } from '@/ui/StreetPlaces';
+import { StreetDock } from '@/ui/StreetDock';
 import { colors } from '@/ui/theme';
 import { TutorialPointer } from '@/ui/tutorial/TutorialPointer';
 import { uiStore } from '@/ui/uiStore';
@@ -37,7 +42,7 @@ export default function StreetScreen() {
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <Hud />
         <Street />
-        <StreetPlaces />
+        <StreetDock />
         <OrderBoard />
       </SafeAreaView>
       {sheet?.kind === 'shop' && <ShopSheet key={sheet.id} shopId={sheet.id} />}
@@ -46,11 +51,16 @@ export default function StreetScreen() {
       {sheet?.kind === 'settings' && <SettingsSheet />}
       {sheet?.kind === 'daily' && <DailySheet />}
       {sheet?.kind === 'album' && <AlbumSheet />}
+      {sheet?.kind === 'decor' && <DecorSheet />}
+      {sheet?.kind === 'fair' && <FairSheet />}
+      {sheet?.kind === 'cart' && <CartSheet />}
+      {sheet?.kind === 'levelPreview' && <LevelPreviewSheet />}
       {sheet?.kind === 'gemShop' && <GemShopSheet />}
       <TutorialPointer />
       <CollectFx />
       <RewardFx />
       <LevelUpPopup />
+      <PostcardPopup />
       <WelcomeBack />
       <Toasts />
     </View>

@@ -27,6 +27,7 @@ describe('contrast', () => {
     ['soft text in a well', 'inkSoft', 'well'],
     ['soft text on the page', 'inkSoft', 'page'],
     ['primary button', 'inkOnDark', 'primary'],
+    ['green pill / active rush', 'inkOnDark', 'good'],
     ['secondary button', 'ink', 'secondary'],
     ['enough, on a card', 'good', 'card'],
     ['enough, on a sheet', 'good', 'panel'],

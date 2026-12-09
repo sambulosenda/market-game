@@ -81,6 +81,65 @@ export function toAnalytics(events: GameEvent[], after: GameState, content: Cont
         // Tips are frequent and small; only a new customer for the album is worth a row.
         if (e.newLook !== undefined) add('customer_met', { look: e.newLook });
         break;
+      case 'customerServed':
+        add('customer_served', { good: e.good, coins: e.coins });
+        if (e.newLook !== undefined) add('customer_met', { look: e.newLook });
+        break;
+      case 'rushStarted':
+        add('market_rush_started', { ...(e.gems ? { gems: e.gems } : {}) });
+        if (e.gems) add('gems_spent', { reason: 'instant_rush', gems: e.gems });
+        break;
+      case 'orderCooldownSkipped':
+        add('gems_spent', { reason: 'skip_order_wait', gems: e.gems });
+        break;
+      case 'clubChanged':
+        add('market_club_status', { active: e.active });
+        break;
+      case 'clubGiftClaimed':
+        add('club_gift_claimed', { gems: e.gems });
+        break;
+      case 'postcardClaimed':
+        add('postcard_claimed', { postcard: e.postcard, gems: e.gems });
+        break;
+      case 'friendshipLevelUp':
+        add('friendship_level_up', { look: e.look, level: e.level });
+        break;
+      case 'friendshipRewardClaimed':
+        add('friendship_reward_claimed', { look: e.look, level: e.level, gems: e.gems });
+        break;
+      case 'cartGiftClaimed':
+        add('cart_gift_claimed', { coins: e.coins, gems: e.gems });
+        break;
+      case 'cartDealBought':
+        add('cart_deal_bought', { deal: e.dealIndex, good: e.good });
+        break;
+      case 'freshBaked':
+        add('fresh_baked_bonus', { shop: e.shop, count: e.count, coins: e.coins });
+        break;
+      case 'seasonUnlocked':
+        add('season_unlocked', { season: e.season });
+        break;
+      case 'seasonSelected':
+        add('season_selected', { season: e.season });
+        break;
+      case 'petAdopted':
+        add('pet_adopted', { pet: e.pet, coins: e.coins });
+        break;
+      case 'petPetted':
+        add('pet_petted', { pet: e.pet, coins: e.coins, gems: e.gems });
+        break;
+      case 'goodSold':
+        add('good_sold', { good: e.good, qty: e.qty, coins: e.coins });
+        break;
+      case 'batchCancelled':
+        add('batch_cancelled', { shop: e.shop, recipe: e.recipe });
+        break;
+      case 'decorBought':
+        add('decor_bought', { decor: e.decor, coins: e.coins });
+        break;
+      case 'fairMilestoneClaimed':
+        add('fair_milestone_claimed', { index: e.index, coins: e.coins, gems: e.gems, ribbon: e.ribbon });
+        break;
     }
   }
   // The first collection ever: everything made so far was collected just now.

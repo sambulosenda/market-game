@@ -3,12 +3,23 @@ import { createStore } from 'zustand/vanilla';
 import type { Content } from '../content/schema';
 import {
   type ActionResult,
+  activateRush,
+  adoptPet,
+  buyCartDeal,
+  buyDecoration,
   buyQueueSlot,
   buyShop,
+  cancelBatch,
   claimCalendarGift,
+  claimCartFreeGift,
+  claimClubGift,
   claimCollectionSet,
   claimDailyGoal,
+  claimFairMilestone,
+  claimFriendshipReward,
+  claimPostcard,
   collect,
+  collectAll,
   createInitialState,
   deserializeSave,
   type FailReason,
@@ -16,17 +27,30 @@ import {
   type GameEvent,
   type GameState,
   grantPurchase,
+  instantRush,
   pause,
+  petCompanion,
+  type PetId,
+  queueNeeded,
+  refreshCart,
   refreshDaily,
+  refreshFair,
   refreshOrders,
   restoreLandmark,
   restorePurchases,
   resume,
+  type SeasonId,
+  selectSeason,
+  sellGood,
   serializeSave,
+  serveCustomer,
+  setClubActive,
   skipOrder,
+  skipOrderCooldown,
   skipTimer,
   startBatch,
   tipCustomer,
+  unlockSeason,
   upgradePantry,
   upgradeShop,
   type WelcomeBack,
@@ -48,12 +72,46 @@ export type GameStore = {
   /** Set when the player returns and something finished while they were away. */
   welcomeBack: WelcomeBack | null;
   startBatch(shopId: string, recipeId: string): FailReason | null;
+  queueNeeded(shopId: string): FailReason | null;
+  cancelBatch(shopId: string, batchId: number): FailReason | null;
   collect(shopId: string): FailReason | null;
+  collectAll(): FailReason | null;
   fillOrder(orderId: number): FailReason | null;
   skipOrder(orderId: number): FailReason | null;
   buyShop(shopId: string): FailReason | null;
   upgradeShop(shopId: string): FailReason | null;
   upgradePantry(): FailReason | null;
+  sellGood(goodId: string, qty?: number): FailReason | null;
+  /** Activates Market Rush once charged. */
+  activateRush(): FailReason | null;
+  /** Spends gems to start Market Rush immediately. */
+  instantRush(): FailReason | null;
+  /** Spends gems to refresh a waiting order slot immediately. */
+  skipOrderCooldown(slotIndex: number): FailReason | null;
+  /** Buys a street decoration for coins. */
+  buyDecoration(decorId: string): FailReason | null;
+  /** Claims a reached milestone in this week's Market Fair. */
+  claimFairMilestone(index: number): FailReason | null;
+  /** Updates Market Club subscription status from RevenueCat. */
+  setClubActive(active: boolean): void;
+  /** Claims today's Market Club daily gem gift. */
+  claimClubGift(): FailReason | null;
+  /** Claims keepsake gems from a received milestone postcard. */
+  claimPostcard(id: string): FailReason | null;
+  /** Claims unclaimed friendship milestone gem rewards for a townsperson. */
+  claimFriendshipReward(look: number): FailReason | null;
+  /** Claims today's free mystery gift from the Daily Market Cart. */
+  claimCartFreeGift(): FailReason | null;
+  /** Buys one of today's Daily Market Cart deals. */
+  buyCartDeal(dealIndex: number): FailReason | null;
+  /** Unlocks a seasonal street theme for coins and switches to it. */
+  unlockSeason(seasonId: SeasonId): FailReason | null;
+  /** Switches the street's active seasonal theme. */
+  selectSeason(seasonId: SeasonId): FailReason | null;
+  /** Adopts a cozy street companion for coins. */
+  adoptPet(petId: PetId): FailReason | null;
+  /** Pets an active street companion when off cooldown for its cozy gift. */
+  petCompanion(petId: PetId): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -66,6 +124,8 @@ export type GameStore = {
   buyQueueSlot(shopId: string): FailReason | null;
   /** Takes a walking customer's tip. */
   tipCustomer(look?: number): void;
+  /** Fulfills a walking customer's craving from the pantry. */
+  serveCustomer(goodId: string, look?: number): FailReason | null;
   /** Gives the player an app store product that was paid for. */
   grantPurchase(productId: string): FailReason | null;
   /** Gives back once-only products the store account owns. Returns the ones given. */
@@ -128,9 +188,15 @@ export function createGameStore({
   onEvents,
   onSaveError,
 }: GameStoreOptions) {
-  /** Everything that happens just because time passed: new orders, and new goals after midnight. */
-  const tick = (game: GameState, t: number) =>
-    refreshDaily(refreshOrders(game, content, t), content, t, timezoneOffsetMin(t));
+  /** Everything that happens just because time passed: new orders, daily goals/cart after midnight, weekly Fair rotation. */
+  const tick = (game: GameState, t: number) => {
+    const offset = timezoneOffsetMin(t);
+    return refreshCart(
+      refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset),
+      t,
+      offset,
+    );
+  };
 
   const save = (game: GameState) => {
     try {
@@ -157,12 +223,34 @@ export function createGameStore({
       game,
       welcomeBack: null,
       startBatch: (shopId, recipeId) => apply(startBatch(get().game, content, shopId, recipeId, now())),
+      queueNeeded: (shopId) => apply(queueNeeded(get().game, content, shopId, now())),
+      cancelBatch: (shopId, batchId) => apply(cancelBatch(get().game, content, shopId, batchId, now())),
       collect: (shopId) => apply(collect(get().game, content, shopId, now())),
+      collectAll: () => apply(collectAll(get().game, content, now())),
       fillOrder: (orderId) => apply(fillOrder(get().game, content, orderId, now())),
       skipOrder: (orderId) => apply(skipOrder(get().game, content, orderId, now())),
       buyShop: (shopId) => apply(buyShop(get().game, content, shopId, now())),
       upgradeShop: (shopId) => apply(upgradeShop(get().game, content, shopId, now())),
       upgradePantry: () => apply(upgradePantry(get().game, content, now())),
+      sellGood: (goodId, qty = 1) => apply(sellGood(get().game, content, goodId, qty, now())),
+      activateRush: () => apply(activateRush(get().game, content, now())),
+      instantRush: () => apply(instantRush(get().game, content, now())),
+      skipOrderCooldown: (slotIndex) => apply(skipOrderCooldown(get().game, content, slotIndex, now())),
+      buyDecoration: (decorId) => apply(buyDecoration(get().game, content, decorId, now())),
+      claimFairMilestone: (index) => apply(claimFairMilestone(get().game, content, index, now())),
+      setClubActive: (active) => void apply(setClubActive(get().game, active, now())),
+      claimClubGift: () => {
+        const t = now();
+        return apply(claimClubGift(get().game, content, t, timezoneOffsetMin(t)));
+      },
+      claimPostcard: (id) => apply(claimPostcard(get().game, id, now())),
+      claimFriendshipReward: (look) => apply(claimFriendshipReward(get().game, content, look, now())),
+      claimCartFreeGift: () => apply(claimCartFreeGift(get().game, content, now())),
+      buyCartDeal: (dealIndex) => apply(buyCartDeal(get().game, content, dealIndex, now())),
+      unlockSeason: (seasonId) => apply(unlockSeason(get().game, content, seasonId, now())),
+      selectSeason: (seasonId) => apply(selectSeason(get().game, content, seasonId, now())),
+      adoptPet: (petId) => apply(adoptPet(get().game, content, petId, now())),
+      petCompanion: (petId) => apply(petCompanion(get().game, content, petId, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {
@@ -172,6 +260,7 @@ export function createGameStore({
       skipTimer: (shopId) => apply(skipTimer(get().game, content, shopId, now())),
       buyQueueSlot: (shopId) => apply(buyQueueSlot(get().game, content, shopId, now())),
       tipCustomer: (look) => void apply(tipCustomer(get().game, content, now(), look)),
+      serveCustomer: (goodId, look) => apply(serveCustomer(get().game, content, goodId, now(), look)),
       grantPurchase: (productId) => apply(grantPurchase(get().game, content, productId, now())),
       restorePurchases: (owned) => {
         const { state, restored } = restorePurchases(get().game, content, owned, now());

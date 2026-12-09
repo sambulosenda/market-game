@@ -23,10 +23,14 @@ const EDGE = 40;
 const QUEUE_GAP = 30;
 const SPAWN_MS: [number, number] = [5000, 11000];
 const WAIT_MS: [number, number] = [2500, 5000];
+const CRAVING_WAIT_MS: [number, number] = [9000, 15000];
+const CRAVING_CHANCE = 0.4;
+const MAX_CRAVINGS = 2;
 const SHUFFLE_MS = 450;
 const TIP_FLOAT_MS = 700;
-const HIT_HALF_WIDTH = 22;
+const HIT_HALF_WIDTH = 24;
 const HIT_HEIGHT = 66;
+const CRAVING_HIT_HEIGHT = 112;
 
 export type Customer = {
   id: number;
@@ -49,8 +53,12 @@ export type Customer = {
   leaveAt: number;
   /** Is off the street and can be forgotten. */
   goneAt: number;
-  /** When the player tapped them for a tip, if they did. */
+  /** When the player tapped them for a tip or fulfilled their craving, if they did. */
   tippedAt: number | null;
+  /** Coins paid on tap, shown floating upward next to the coin sprite. */
+  tipAmount?: number;
+  /** Optional good this customer is craving; fulfilling it pays extra coins and Market Rush charge. */
+  craving?: string;
 };
 
 export type Crowd = { customers: Customer[]; nextId: number; nextSpawnAt: number; rng: number };
@@ -78,7 +86,13 @@ export function queueX(lot: number, slot: number): number {
  * new one appear when it is time, there is room, and a shop has a free place
  * in its line. Returns the same object when nothing changed.
  */
-export function stepCrowd(crowd: Crowd, now: number, openLots: number[], streetWidth: number): Crowd {
+export function stepCrowd(
+  crowd: Crowd,
+  now: number,
+  openLots: number[],
+  streetWidth: number,
+  cravingPool: string[] = [],
+): Crowd {
   const staying = crowd.customers.filter((c) => c.goneAt > now);
   let next = staying.length === crowd.customers.length ? crowd : { ...crowd, customers: staying };
   if (now < next.nextSpawnAt) return next;
@@ -107,7 +121,12 @@ export function stepCrowd(crowd: Crowd, now: number, openLots: number[], streetW
   const arriveAt = now + (Math.abs(standX - fromX) / WALK_SPEED) * 1000;
   // Whoever is ahead in the line is served first.
   const advanceAt = ahead.map((c) => c.leaveAt).sort((x, y) => x - y);
-  const leaveAt = Math.max(arriveAt, ...advanceAt) + between(WAIT_MS);
+  const activeCravings = next.customers.filter((c) => c.craving && c.tippedAt === null && c.leaveAt > now).length;
+  const craving =
+    cravingPool.length > 0 && activeCravings < MAX_CRAVINGS && random() < CRAVING_CHANCE
+      ? cravingPool[Math.floor(random() * cravingPool.length)]
+      : undefined;
+  const leaveAt = Math.max(arriveAt, ...advanceAt) + between(craving ? CRAVING_WAIT_MS : WAIT_MS);
   const frontX = queueX(lot, 0);
   const customer: Customer = {
     id: next.nextId,
@@ -123,6 +142,7 @@ export function stepCrowd(crowd: Crowd, now: number, openLots: number[], streetW
     leaveAt,
     goneAt: leaveAt + (Math.abs(toX - frontX) / WALK_SPEED) * 1000,
     tippedAt: null,
+    ...(craving ? { craving } : {}),
   };
   next = { customers: [...next.customers, customer], nextId: next.nextId + 1, nextSpawnAt, rng };
   return next;
@@ -191,21 +211,28 @@ export function customerPose(c: Customer, now: number): CustomerPose {
 
 /**
  * The customer under a tap at (x, y) in street coordinates who can still be
- * tipped, if any. The one in front (drawn last) wins.
+ * tipped or served, if any. The one in front (drawn last) wins.
  */
 export function customerAt(crowd: Crowd, x: number, y: number, now: number): Customer | null {
-  if (y > CUSTOMER_BASE_Y || y < CUSTOMER_BASE_Y - HIT_HEIGHT) return null;
+  if (y > CUSTOMER_BASE_Y) return null;
   for (let i = crowd.customers.length - 1; i >= 0; i--) {
     const c = crowd.customers[i];
     if (c.tippedAt !== null) continue;
+    const hitTop = CUSTOMER_BASE_Y - (c.craving && now < c.leaveAt ? CRAVING_HIT_HEIGHT : HIT_HEIGHT);
+    if (y < hitTop) continue;
     const pose = customerPose(c, now);
     if (pose.visible && Math.abs(pose.x - x) <= HIT_HALF_WIDTH) return c;
   }
   return null;
 }
 
-/** Marks a customer as tipped. Each customer tips once. */
-export function markTipped(crowd: Crowd, id: number, now: number): Crowd {
+/** Marks a customer as tipped (or served). Each customer rewards once. */
+export function markTipped(crowd: Crowd, id: number, now: number, amount?: number): Crowd {
   if (!crowd.customers.some((c) => c.id === id && c.tippedAt === null)) return crowd;
-  return { ...crowd, customers: crowd.customers.map((c) => (c.id === id ? { ...c, tippedAt: now } : c)) };
+  return {
+    ...crowd,
+    customers: crowd.customers.map((c) =>
+      c.id === id ? { ...c, tippedAt: now, ...(amount !== undefined ? { tipAmount: amount } : {}) } : c,
+    ),
+  };
 }

@@ -7,6 +7,7 @@ import { gameStore, useGame } from '../store';
 import { report } from './feedback';
 import { GoodNeed } from './GoodNeed';
 import { Amount, Button, Sheet, Txt, Well } from './kit';
+import { goToShopForGood } from './navigation';
 import { strings } from './strings';
 import { colors, space } from './theme';
 import { closeSheet } from './uiStore';
@@ -78,7 +79,13 @@ export function LandmarkSheet({ landmarkId }: { landmarkId: string }) {
               />
             </View>
             {cost.goods.map((g) => (
-              <GoodNeed key={g.good} good={g.good} owned={game.pantry[g.good] ?? 0} needed={g.qty} />
+              <GoodNeed
+                key={g.good}
+                good={g.good}
+                owned={game.pantry[g.good] ?? 0}
+                needed={g.qty}
+                onPress={() => goToShopForGood(g.good)}
+              />
             ))}
           </View>
         </>

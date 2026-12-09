@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { ui } from '../art';
 import { content, type Recipe } from '../content';
+import { shop as gemShop } from '../purchases';
 import {
+  demandMap,
   type GameState,
+  type GoodDemand,
+  isGoldenGood,
   pantrySpace,
   queueSlotCost,
   recipeAvailable,
@@ -21,11 +25,12 @@ import { report } from './feedback';
 import { GoodIcon } from './GoodIcon';
 import { GoodNeed } from './GoodNeed';
 import { Amount, Button, Popup, ProgressBar, Sheet, Stars, Txt, Well } from './kit';
+import { goToShopForGood } from './navigation';
 import { strings } from './strings';
 import { colors, radius, space, TAP } from './theme';
 import { targetIds } from './tutorial/steps';
 import { Target, useTargetRef } from './tutorial/targets';
-import { closeSheet } from './uiStore';
+import { closeSheet, openSheet, toast } from './uiStore';
 import { useNow } from './useNow';
 
 const recipesOf = (shopId: string) => Object.values(content.recipes).filter((r) => r.shop === shopId);
@@ -54,6 +59,16 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
   const slotCost = queueSlotCost(game, content, shopId);
   const baking = view.active ? content.goods[content.recipes[view.active.batch.recipe].output].name : '';
   const confirmCost = confirming === 'skip' ? skipCost : confirming === 'slot' ? slotCost : null;
+  const demand = useMemo(() => demandMap(game, content), [game]);
+  const hasWaiting = view.batches.some((b) => b.status === 'waiting');
+  const canQueueNeeded =
+    !queueFull &&
+    recipesOf(shopId).some(
+      (r) =>
+        recipeAvailable(game, content, r.id) &&
+        (demand[r.output]?.short ?? 0) > 0 &&
+        r.inputs.every((i) => (game.pantry[i.good] ?? 0) >= i.qty),
+    );
 
   return (
     <>
@@ -83,6 +98,14 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
       >
         <View style={styles.sectionHead}>
           <Txt variant="heading">{strings.queue(view.batches.length, view.queueSize)}</Txt>
+          {canQueueNeeded && (
+            <Button
+              small
+              label={strings.queueNeeded}
+              haptic={false}
+              onPress={() => report(gameStore.getState().queueNeeded(shopId), 'success')}
+            />
+          )}
         </View>
         <View style={styles.queue}>
           {Array.from({ length: view.queueSize }, (_, i) => {
@@ -97,18 +120,43 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
               );
             }
             const good = content.recipes[b.batch.recipe].output;
+            const goodName = content.goods[good].name;
             const status =
               b.status === 'ready'
                 ? strings.ready
                 : b.status === 'baking'
                   ? strings.remaining(b.endsAt - clock)
                   : strings.waiting;
+            if (b.status === 'waiting') {
+              return (
+                <Bouncy
+                  key={b.batch.id}
+                  style={styles.slot}
+                  accessibilityRole="button"
+                  accessibilityLabel={strings.a11y.cancelBatch(goodName)}
+                  onPress={() => {
+                    const failed = report(gameStore.getState().cancelBatch(shopId, b.batch.id));
+                    if (failed === null) toast(strings.batchCancelled);
+                  }}
+                >
+                  <View style={styles.cancelMark}>
+                    <Txt variant="small" style={styles.cancelText}>
+                      ×
+                    </Txt>
+                  </View>
+                  <GoodIcon good={good} size={32} />
+                  <Txt variant="small" style={styles.tabular}>
+                    {status}
+                  </Txt>
+                </Bouncy>
+              );
+            }
             return (
               <View
                 key={b.batch.id}
                 style={[styles.slot, b.status === 'ready' && styles.slotReady]}
                 accessible
-                accessibilityLabel={`${content.goods[good].name}, ${status}`}
+                accessibilityLabel={`${goodName}, ${status}`}
               >
                 <GoodIcon good={good} size={32} />
                 <Txt variant="small" style={styles.tabular}>
@@ -119,6 +167,11 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
             );
           })}
         </View>
+        {hasWaiting && (
+          <Txt variant="small" soft>
+            {strings.queueCancelHint}
+          </Txt>
+        )}
 
         {(skipCost !== null || slotCost !== null) && (
           <View style={styles.gemRow}>
@@ -162,8 +215,10 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
               <RecipeRow
                 recipe={recipe}
                 game={game}
+                demand={demand[recipe.output]}
                 durationSec={
-                  recipeDurationMs(content, recipe.id, level, recipeSpeedMultiplier(game, content, recipe.id)) / 1000
+                  recipeDurationMs(content, recipe.id, level, recipeSpeedMultiplier(game, content, recipe.id, now)) /
+                  1000
                 }
                 queueFull={queueFull}
               />
@@ -208,18 +263,28 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
           onClose={() => setConfirming(null)}
           footer={
             <>
-              <Button
-                label={strings.gems.spend}
-                accessibilityLabel={`${strings.gems.spend}, ${strings.a11y.amount.gems(confirmCost)}`}
-                trailing={<Amount kind="gems" value={confirmCost} size={18} textStyle={styles.onDark} />}
-                disabled={game.wallet.gems < confirmCost}
-                haptic={false}
-                onPress={() => {
-                  const store = gameStore.getState();
-                  report(confirming === 'skip' ? store.skipTimer(shopId) : store.buyQueueSlot(shopId), 'success');
-                  setConfirming(null);
-                }}
-              />
+              {game.wallet.gems < confirmCost && gemShop.available ? (
+                <Button
+                  label={strings.gems.getGems}
+                  onPress={() => {
+                    setConfirming(null);
+                    openSheet({ kind: 'gemShop' });
+                  }}
+                />
+              ) : (
+                <Button
+                  label={strings.gems.spend}
+                  accessibilityLabel={`${strings.gems.spend}, ${strings.a11y.amount.gems(confirmCost)}`}
+                  trailing={<Amount kind="gems" value={confirmCost} size={18} textStyle={styles.onDark} />}
+                  disabled={game.wallet.gems < confirmCost}
+                  haptic={false}
+                  onPress={() => {
+                    const store = gameStore.getState();
+                    report(confirming === 'skip' ? store.skipTimer(shopId) : store.buyQueueSlot(shopId), 'success');
+                    setConfirming(null);
+                  }}
+                />
+              )}
               <Button kind="secondary" label={strings.gems.keep} onPress={() => setConfirming(null)} />
             </>
           }
@@ -243,11 +308,13 @@ function OwnedShop({ shopId, game }: { shopId: string; game: GameState }) {
 function RecipeRow({
   recipe,
   game,
+  demand,
   durationSec,
   queueFull,
 }: {
   recipe: Recipe;
   game: GameState;
+  demand?: GoodDemand;
   durationSec: number;
   queueFull: boolean;
 }) {
@@ -281,6 +348,9 @@ function RecipeRow({
   const hasInputs = recipe.inputs.every((i) => (game.pantry[i.good] ?? 0) >= i.qty);
   const blocked = queueFull || !hasInputs || !shop;
   const mastery = viewMastery(game, content, recipe.output);
+  const golden = isGoldenGood(game, content, recipe.output);
+  const neededShort = demand?.short ?? 0;
+  const neededCovered = !!demand && demand.total > 0 && demand.short === 0;
   return (
     <Bouncy
       accessibilityRole="button"
@@ -289,11 +359,41 @@ function RecipeRow({
       haptic={false}
       // A blocked recipe still takes the tap, so the player is told why.
       onPress={() => report(gameStore.getState().startBatch(recipe.shop, recipe.id))}
-      style={[styles.recipe, blocked && styles.recipeBlocked]}
+      style={[
+        styles.recipe,
+        golden && !blocked && styles.recipeGolden,
+        neededShort > 0 && !blocked && styles.recipeWanted,
+        blocked && styles.recipeBlocked,
+      ]}
     >
       <GoodIcon good={recipe.output} size={40} />
       <View style={styles.recipeText}>
-        <Txt variant="label">{name}</Txt>
+        <View style={styles.recipeTitleRow}>
+          <Txt variant="label" numberOfLines={1} style={styles.recipeName}>
+            {name}
+          </Txt>
+          {golden && (
+            <View style={styles.goldenPill}>
+              <Txt variant="small" style={styles.goldenPillText}>
+                {strings.mastery.golden(content.economy.mastery.goldenOrderCoinPercent)}
+              </Txt>
+            </View>
+          )}
+          {neededShort > 0 && (
+            <View style={styles.needPill}>
+              <Txt variant="small" style={styles.pillOnDark}>
+                {strings.needBadge(neededShort)}
+              </Txt>
+            </View>
+          )}
+          {neededCovered && (
+            <View style={styles.coveredPill}>
+              <Txt variant="small" style={styles.pillOnDark}>
+                {strings.queuedBadge}
+              </Txt>
+            </View>
+          )}
+        </View>
         <Txt variant="small" soft>
           {duration}
         </Txt>
@@ -309,7 +409,14 @@ function RecipeRow({
       {recipe.inputs.length > 0 && (
         <View style={styles.inputs}>
           {recipe.inputs.map((i) => (
-            <GoodNeed key={i.good} good={i.good} owned={game.pantry[i.good] ?? 0} needed={i.qty} size={24} />
+            <GoodNeed
+              key={i.good}
+              good={i.good}
+              owned={game.pantry[i.good] ?? 0}
+              needed={i.qty}
+              size={24}
+              onPress={() => goToShopForGood(i.good)}
+            />
           ))}
         </View>
       )}
@@ -390,6 +497,18 @@ const styles = StyleSheet.create({
   },
   slotReady: { borderColor: colors.ring, borderWidth: 2.5 },
   slotEmpty: { borderStyle: 'dashed', backgroundColor: 'transparent' },
+  cancelMark: {
+    position: 'absolute',
+    top: 3,
+    right: 4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.well,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelText: { fontSize: 12, lineHeight: 14, color: colors.inkSoft, fontWeight: '700' },
   recipes: { gap: space.sm },
   recipe: {
     minHeight: TAP + 16,
@@ -404,6 +523,37 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderColor: colors.cardEdge,
   },
+  recipeWanted: {
+    backgroundColor: colors.panel,
+    borderColor: colors.primary,
+  },
+  recipeGolden: {
+    borderColor: colors.accent,
+  },
+  goldenPill: {
+    backgroundColor: colors.secondary,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.cardEdge,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  goldenPillText: { color: colors.ink, fontSize: 11, fontWeight: '700' },
+  recipeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
+  recipeName: { flexShrink: 1 },
+  needPill: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  coveredPill: {
+    backgroundColor: colors.good,
+    borderRadius: radius.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  pillOnDark: { color: colors.inkOnDark, fontSize: 11, fontWeight: '700' },
   recipeBlocked: {
     backgroundColor: colors.well,
     borderColor: colors.disabledEdge,

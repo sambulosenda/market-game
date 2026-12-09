@@ -1,8 +1,16 @@
 import { z } from 'zod';
 
 import { type Content, DAILY_GOAL_KINDS } from '../content/schema';
+import { NO_CART } from './cart';
+import { NO_CLUB } from './club';
 import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
+import { NO_FAIR } from './fair';
+import { NO_FRIENDSHIP } from './friendship';
+import { NO_PETS } from './pets';
+import { NO_RUSH } from './rush';
+import { NO_SEASONS } from './seasons';
+import { NO_POSTCARDS } from './stories';
 import { reconcile } from './state';
 import { type GameState, SAVE_VERSION } from './types';
 
@@ -52,6 +60,31 @@ export const MIGRATIONS: Migration[] = [
     from: 5,
     migrate: (save) => ({ ...save, purchased: [] }),
   },
+  {
+    // Version 7 added Market Rush & order streaks (and optional special orders).
+    from: 6,
+    migrate: (save) => ({ ...save, rush: NO_RUSH }),
+  },
+  {
+    // Version 8 added street decorations and the weekly Market Fair.
+    from: 7,
+    migrate: (save) => ({ ...save, decor: [], fair: NO_FAIR }),
+  },
+  {
+    // Version 9 added Market Club subscriptions and townsperson milestone postcards.
+    from: 8,
+    migrate: (save) => ({ ...save, club: NO_CLUB, postcards: NO_POSTCARDS }),
+  },
+  {
+    // Version 10 added Townsperson Friendships and Daily Market Cart.
+    from: 9,
+    migrate: (save) => ({ ...save, friendship: NO_FRIENDSHIP, cart: NO_CART }),
+  },
+  {
+    // Version 11 added Seasonal Street Themes and Cozy Street Pets.
+    from: 10,
+    migrate: (save) => ({ ...save, seasons: NO_SEASONS, pets: NO_PETS }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -66,6 +99,7 @@ const orderSchema = z.object({
   items: z.array(z.object({ good: z.string(), qty: z.number().int().positive() })).min(1),
   coins: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
+  special: z.object({ expiresAt: z.number(), gems: z.number().int().nonnegative() }).optional(),
 });
 
 const saveSchema = z.object({
@@ -105,6 +139,21 @@ const saveSchema = z.object({
           'queue_slot',
           'collection_set',
           'purchase',
+          'sell_good',
+          'craving',
+          'decor_buy',
+          'fair_milestone',
+          'club_gift',
+          'skip_order_wait',
+          'instant_rush',
+          'postcard',
+          'friendship_reward',
+          'cart_gift',
+          'cart_deal',
+          'fresh_bonus',
+          'season_unlock',
+          'pet_adopt',
+          'pet_gift',
         ]),
         balance: z.number().int(),
       }),
@@ -134,6 +183,45 @@ const saveSchema = z.object({
   made: z.record(z.string(), z.number().int().nonnegative()),
   purchased: z.array(z.string()),
   album: z.object({ customers: z.array(z.number().int().positive()), claimed: z.array(z.string()) }),
+  rush: z.object({
+    charge: z.number().int().nonnegative(),
+    activeUntil: z.number().nonnegative(),
+    streak: z.number().int().nonnegative(),
+    streakExpiresAt: z.number().nonnegative(),
+  }),
+  decor: z.array(z.string()),
+  fair: z.object({
+    week: z.number().int(),
+    points: z.number().int().nonnegative(),
+    claimed: z.array(z.number().int().nonnegative()),
+    ribbons: z.number().int().nonnegative(),
+  }),
+  club: z.object({
+    active: z.boolean(),
+    lastGiftDay: z.number().int().nullable(),
+  }),
+  postcards: z.object({
+    received: z.array(z.string()),
+    claimed: z.array(z.string()),
+  }),
+  friendship: z.object({
+    hearts: z.record(z.string(), z.number().int().nonnegative()),
+    claimedLevel: z.record(z.string(), z.number().int().nonnegative()),
+  }),
+  cart: z.object({
+    day: z.number().int(),
+    claimedFree: z.boolean(),
+    boughtDeals: z.array(z.number().int().nonnegative()),
+  }),
+  seasons: z.object({
+    active: z.enum(['summer', 'spring', 'autumn', 'winter']),
+    unlocked: z.array(z.enum(['summer', 'spring', 'autumn', 'winter'])),
+  }),
+  pets: z.object({
+    owned: z.array(z.enum(['cat', 'pup', 'bird'])),
+    lastPetAt: z.record(z.string(), z.number().nonnegative()),
+    totalPets: z.number().int().nonnegative(),
+  }),
   rng: z.number().int().nonnegative(),
 });
 

@@ -19,6 +19,21 @@ export function goodStars(state: GameState, content: Content, good: string): num
   return starsFor(state.made[good] ?? 0, content.economy.mastery);
 }
 
+/** True once a good has earned every mastery star (5-Star Golden Mastery). */
+export function isGoldenGood(state: GameState, content: Content, good: string): boolean {
+  return goodStars(state, content, good) >= content.economy.mastery.starsAt.length;
+}
+
+/** Coin multiplier for an order based on whether any item has reached Golden Mastery. */
+export function goldenOrderCoinMultiplier(
+  state: GameState,
+  content: Content,
+  items: { good: string; qty: number }[],
+): number {
+  const hasGolden = items.some((i) => isGoldenGood(state, content, i.good));
+  return hasGolden ? 1 + content.economy.mastery.goldenOrderCoinPercent / 100 : 1;
+}
+
 /** New batches of this good take their duration times this. */
 export function masterySpeedMultiplier(state: GameState, content: Content, good: string): number {
   return 1 - (goodStars(state, content, good) * content.economy.mastery.speedPercentPerStar) / 100;
