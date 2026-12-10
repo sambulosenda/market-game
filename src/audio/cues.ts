@@ -56,6 +56,8 @@ function cueForEvent(event: GameEvent): SoundCue | null {
       return 'pop';
     case 'clubChanged':
       return event.active ? 'fanfare' : null;
+    case 'encounterResolved':
+      return event.choice === 'help' ? 'fanfare' : 'coin';
     case 'postcardReceived':
       return null;
     case 'batchCollected':

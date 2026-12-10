@@ -233,6 +233,81 @@ export const strings = {
     levelUp: (name: string, lv: number) => `${name} reached Friendship Lv ${lv}! Check Album for gems.`,
   },
 
+  // Daily cozy townsperson mini-stories
+  encounter: {
+    banner: (name: string) => `${name} stopped by for a chat!`,
+    visit: 'Chat',
+    subtitle: 'Daily street visit',
+    helpTitle: (good: string) => `Share 1× ${good}`,
+    helpAction: (good: string) => `Share ${good}`,
+    makeAt: (shop: string) => `Make at ${shop} ›`,
+    cheerTitle: 'Share a warm word',
+    cheerSubtitle: 'Free · Always brightens their day',
+    cheerAction: 'Encourage',
+    heartsBadge: (n: number) => `+${n} ♥`,
+    rushBadge: (n: number) => `+${n} Rush`,
+    doneHeading: (name: string) => `${name} smiles warmly`,
+    doneTomorrow: 'Another neighbour will stop by tomorrow.',
+    stories: {
+      clara_oven: {
+        title: 'Morning oven trouble',
+        body: (good: string) =>
+          `My oven latch jammed right before my grandchildren arrive for breakfast! Could you spare a fresh ${good} to save the table?`,
+        helpReply: 'Oh, you absolute treasure! The children are going to cheer when they see this on the table.',
+        cheerReply: 'Thank you, dear — a deep breath and a kind word always fix a stubborn morning!',
+      },
+      arthur_teapot: {
+        title: 'The antique teapot parcel',
+        body: (good: string) =>
+          `A rare willow-pattern teapot arrived for my tea club, and I completely forgot to pick up a treat. Would you happen to have ${good}?`,
+        helpReply: 'Splendid! Wait until the tea club pairs this with the new teapot — pure perfection.',
+        cheerReply: 'Quite right, my friend! Good company matters far more than a fancy spread.',
+      },
+      mei_recipe: {
+        title: "Grandma's margin note",
+        body: (good: string) =>
+          `I'm decoding my grandmother's old handwritten recipe book, and her side note calls for ${good} to taste-test the balance!`,
+        helpReply: 'Aha! One bite and it all clicks — I finally know her secret seasoning!',
+        cheerReply: 'You always know how to cheer me on. I’ll keep tinkering and bring you a sample soon!',
+      },
+      barnaby_picnic: {
+        title: 'Caught in a sun-shower',
+        body: (good: string) =>
+          `A cheeky rain cloud chased me right out of the park! Nothing would dry my spirits faster than a cozy ${good} under your awning.`,
+        helpReply: 'Best rained-out picnic I have ever had! Market Street beats the park any day.',
+        cheerReply: 'Ha, you’re right — watching the rain glisten on the cobblestones is rather lovely.',
+      },
+      nora_sunset: {
+        title: 'Golden hour sketchbook',
+        body: (good: string) =>
+          `I got so swept up painting the rooftops at sunset that I forgot lunch! If you have ${good} handy, I'll paint your shop extra bright.`,
+        helpReply: 'Delicious! Watch the lane glow — I’m adding extra gold leaf to your awning tonight.',
+        cheerReply: 'Thank you! Just pausing to chat with you gave me the exact warm tone I needed.',
+      },
+      theo_train: {
+        title: 'Missed the 8:15',
+        body: (good: string) =>
+          `First time all year I missed the 8:15 train — and honestly, it feels nice to slow down! Might I grab ${good} while I wait for the next one?`,
+        helpReply: 'Worth missing the train for! I think I might take the later train on purpose next week.',
+        cheerReply: 'You’re right — ten quiet minutes on Market Street is better than rushing anywhere.',
+      },
+      poppy_choir: {
+        title: 'Village choir thank-yous',
+        body: (good: string) =>
+          `I'm tying lavender thank-you bundles for our little choir rehearsal tonight and wanted to tuck ${good} into the basket!`,
+        helpReply: 'How sweet! Everyone is going to sing twice as brightly tonight.',
+        cheerReply: 'Aww, thank you! I’ll hum our favourite harmony down the lane just for you.',
+      },
+      gideon_apprentice: {
+        title: 'A nervous young baker',
+        body: (good: string) =>
+          `A young apprentice down the road is fretting over their first batch. Showing them a fine Market Street ${good} would lift their confidence.`,
+        helpReply: 'Masterful craft! Seeing work this warm will remind them why we love this trade.',
+        cheerReply: 'Wise words indeed. I’ll pass along your kindness — every great baker starts with heart.',
+      },
+    } as Record<string, { title: string; body: (good: string) => string; helpReply: string; cheerReply: string }>,
+  },
+
   // Daily Market Cart (traveling merchant)
   cart: {
     button: 'Cart',
@@ -548,6 +623,8 @@ export const strings = {
     reward_not_ready: 'Earn more friendship hearts first.',
     season_locked: 'Unlock that season with coins, Fair Ribbons, or Market Club.',
     pet_on_cooldown: 'Your companion is resting right now.',
+    encounter_unavailable: 'No neighbour is visiting for a chat right now.',
+    encounter_already_done: 'You already caught up with today’s visitor.',
   } as Partial<Record<FailReason, string>>,
   failOther: 'That did not work. Try again.',
 

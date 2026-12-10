@@ -19,6 +19,7 @@ const CELEBRATION_EVENTS = new Set([
   'landmarkStageRestored',
   'fairMilestoneClaimed',
   'postcardReceived',
+  'encounterResolved',
 ]);
 
 /**

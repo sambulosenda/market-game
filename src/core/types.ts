@@ -6,7 +6,7 @@
  */
 import type { GoodQty, Level } from '../content/schema';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /** One batch in a shop's queue. Timers are timestamps, never tickers. */
 export type Batch = {
@@ -59,7 +59,8 @@ export type TransactionReason =
   | 'fresh_bonus'
   | 'season_unlock'
   | 'pet_adopt'
-  | 'pet_gift';
+  | 'pet_gift'
+  | 'encounter';
 
 /** One change to the wallet. `amount` is negative for spending. */
 export type Transaction = {
@@ -166,6 +167,19 @@ export type PetsState = {
   totalPets: number;
 };
 
+export type EncounterChoice = 'help' | 'cheer';
+
+export type EncounterState = {
+  /** Local day this daily story encounter belongs to, or -1 before first setup. */
+  day: number;
+  /** Which of the 8 daily townsperson stories (0..7) is active today. */
+  storyIndex: number;
+  /** Good id the townsperson would love if the player chooses to help. */
+  good: string;
+  /** Choice made today, or null while awaiting the player's response. */
+  resolved: EncounterChoice | null;
+};
+
 /** A slot on the order board holds an order, or is empty until `refillAt`. */
 export type OrderSlot = { order: Order } | { refillAt: number };
 
@@ -241,6 +255,8 @@ export type GameState = {
   seasons: SeasonsState;
   /** Cozy adoptable street pets and petting cooldowns. */
   pets: PetsState;
+  /** Daily cozy townsperson mini-story encounter. */
+  encounter: EncounterState;
   /** State of the random number generator, so order generation can be replayed. */
   rng: number;
 };
@@ -279,6 +295,7 @@ export type GameEvent =
   | { type: 'seasonSelected'; season: SeasonId }
   | { type: 'petAdopted'; pet: PetId; coins: number }
   | { type: 'petPetted'; pet: PetId; coins: number; gems: number; rushCharge: number }
+  | { type: 'encounterResolved'; storyId: string; look: number; choice: EncounterChoice; coins: number; gems: number; hearts: number }
   | { type: 'orderCooldownSkipped'; slotIndex: number; gems: number }
   | { type: 'collectionSetClaimed'; set: string; gems: number }
   | { type: 'purchaseGranted'; product: string; gems: number; coins: number }
@@ -329,6 +346,8 @@ export type FailReason =
   | 'season_locked'
   | 'unknown_pet'
   | 'pet_not_owned'
-  | 'pet_on_cooldown';
+  | 'pet_on_cooldown'
+  | 'encounter_unavailable'
+  | 'encounter_already_done';
 
 export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: FailReason };

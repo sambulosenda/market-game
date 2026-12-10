@@ -3,6 +3,7 @@ import { NO_CART } from './cart';
 import { NO_CLUB } from './club';
 import { NO_ALBUM, reconcileAlbum } from './collections';
 import { NO_DAILY } from './daily';
+import { NO_ENCOUNTER } from './encounters';
 import { NO_FAIR } from './fair';
 import { NO_FRIENDSHIP } from './friendship';
 import { refreshOrders } from './orders';
@@ -46,6 +47,7 @@ export function createInitialState(content: Content, now: number, seed: number =
     cart: NO_CART,
     seasons: NO_SEASONS,
     pets: NO_PETS,
+    encounter: NO_ENCOUNTER,
     purchased: [],
     rng: seed >>> 0,
   };

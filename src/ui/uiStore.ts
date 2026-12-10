@@ -18,6 +18,7 @@ export type SheetState =
   | { kind: 'cart' }
   | { kind: 'levelPreview' }
   | { kind: 'gemShop' }
+  | { kind: 'encounter' }
   | null;
 
 export type LevelUp = {

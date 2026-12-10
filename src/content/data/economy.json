@@ -177,6 +177,15 @@
       "rushCharge": 1
     }
   ],
+  "encounter": {
+    "minLevel": 2,
+    "helpCoinMultiplier": 2.5,
+    "helpHearts": 6,
+    "helpGems": 2,
+    "helpRushCharge": 2,
+    "cheerCoinsPerLevel": 15,
+    "cheerHearts": 2
+  },
   "tips": {
     "base": 1,
     "perLevel": 0.5,

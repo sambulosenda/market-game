@@ -22,6 +22,7 @@ import {
   collectAll,
   createInitialState,
   deserializeSave,
+  type EncounterChoice,
   type FailReason,
   fillOrder,
   type GameEvent,
@@ -34,8 +35,10 @@ import {
   queueNeeded,
   refreshCart,
   refreshDaily,
+  refreshEncounter,
   refreshFair,
   refreshOrders,
+  resolveEncounter,
   restoreLandmark,
   restorePurchases,
   resume,
@@ -112,6 +115,8 @@ export type GameStore = {
   adoptPet(petId: PetId): FailReason | null;
   /** Pets an active street companion when off cooldown for its cozy gift. */
   petCompanion(petId: PetId): FailReason | null;
+  /** Responds to today's daily townsperson mini-story encounter. */
+  resolveEncounter(choice: EncounterChoice): FailReason | null;
   /** Restores the landmark's next stage. */
   restoreLandmark(landmarkId: string): FailReason | null;
   /** Takes the coins for one of today's goals, by its position in the list. */
@@ -193,8 +198,13 @@ export function createGameStore({
   /** Everything that happens just because time passed: new orders, daily goals/cart after midnight, weekly Fair rotation. */
   const tick = (game: GameState, t: number) => {
     const offset = timezoneOffsetMin(t);
-    return refreshCart(
-      refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset),
+    return refreshEncounter(
+      refreshCart(
+        refreshFair(refreshDaily(refreshOrders(game, content, t), content, t, offset), content, t, offset),
+        t,
+        offset,
+      ),
+      content,
       t,
       offset,
     );
@@ -253,6 +263,7 @@ export function createGameStore({
       selectSeason: (seasonId) => apply(selectSeason(get().game, content, seasonId, now())),
       adoptPet: (petId) => apply(adoptPet(get().game, content, petId, now())),
       petCompanion: (petId) => apply(petCompanion(get().game, content, petId, now())),
+      resolveEncounter: (choice) => apply(resolveEncounter(get().game, content, choice, now())),
       restoreLandmark: (landmarkId) => apply(restoreLandmark(get().game, content, landmarkId, now())),
       claimDailyGoal: (index) => apply(claimDailyGoal(get().game, content, index, now())),
       claimCalendarGift: () => {

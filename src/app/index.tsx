@@ -14,6 +14,7 @@ import { BottomNav } from '@/ui/BottomNav';
 import { CartSheet } from '@/ui/CartSheet';
 import { DailySheet } from '@/ui/DailySheet';
 import { DecorSheet } from '@/ui/DecorSheet';
+import { EncounterSheet } from '@/ui/EncounterSheet';
 import { FairSheet } from '@/ui/FairSheet';
 import { GemShopSheet } from '@/ui/GemShopSheet';
 import { LandmarkSheet } from '@/ui/LandmarkSheet';
@@ -60,6 +61,7 @@ export default function StreetScreen() {
       {sheet?.kind === 'cart' && <CartSheet />}
       {sheet?.kind === 'levelPreview' && <LevelPreviewSheet />}
       {sheet?.kind === 'gemShop' && <GemShopSheet />}
+      {sheet?.kind === 'encounter' && <EncounterSheet />}
       <TutorialPointer />
       <CollectFx />
       <RewardFx />

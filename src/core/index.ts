@@ -6,6 +6,7 @@ export * from './collections';
 export * from './daily';
 export * from './decor';
 export * from './demand';
+export * from './encounters';
 export * from './fair';
 export * from './forecast';
 export * from './friendship';

@@ -6,11 +6,13 @@ import { content } from '../content';
 import {
   canFillOrder,
   currentForecast,
+  encounterReady,
   type GameState,
   type Order,
   orderCoins,
   pantrySpace,
   shopForGood,
+  viewEncounter,
   viewRush,
   viewShop,
 } from '../core';
@@ -120,6 +122,7 @@ export function OrderBoard() {
 
       {visible.forecast && <ForecastStrip now={now} />}
       {visible.rush && <RushBar now={now} />}
+      {encounterReady(game, content) && <EncounterBanner />}
 
       {ordered.map(({ slot, index }) =>
         'order' in slot ? (
@@ -132,6 +135,33 @@ export function OrderBoard() {
         {strings.ordersHint}
       </Txt>
     </ScrollView>
+  );
+}
+
+/** Live compact invitation when today's visiting neighbour has a mini-story to share. */
+function EncounterBanner() {
+  const game = useGame((s) => s.game);
+  const view = viewEncounter(game, content);
+  if (!view || view.resolved !== null) return null;
+  const portrait = customerArt(view.look, 'stand');
+  const who = strings.customerName(view.look);
+  return (
+    <Bouncy
+      accessibilityRole="button"
+      accessibilityLabel={strings.encounter.banner(who)}
+      onPress={() => openSheet({ kind: 'encounter' })}
+      style={styles.encounter}
+    >
+      {portrait && <Image source={portrait.source} style={styles.encounterAvatar} resizeMode="contain" accessible={false} />}
+      <Txt variant="small" style={styles.encounterText} numberOfLines={1}>
+        {strings.encounter.banner(who)}
+      </Txt>
+      <View style={styles.encounterPill}>
+        <Txt variant="small" style={styles.pillOnDark}>
+          {strings.encounter.visit}
+        </Txt>
+      </View>
+    </Bouncy>
   );
 }
 
@@ -551,6 +581,25 @@ const styles = StyleSheet.create({
   },
   forecastTitle: { fontWeight: '700', color: colors.ink },
   forecastShort: { flex: 1 },
+  encounter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.panel,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.cardEdge,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 1,
+  },
+  encounterAvatar: { width: 22, height: 28 },
+  encounterText: { flex: 1, color: colors.ink, fontWeight: '700' },
+  encounterPill: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3,
+  },
   rushReady: {
     backgroundColor: colors.primary,
     borderColor: colors.primaryEdge,

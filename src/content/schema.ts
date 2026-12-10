@@ -272,6 +272,26 @@ export const economySchema = z.strictObject({
       }),
     )
     .min(1),
+  /** Daily cozy townsperson mini-story encounters (1 per day, 2 choices). */
+  encounter: z
+    .strictObject({
+      minLevel: z.number().int().min(1),
+      helpCoinMultiplier: z.number().positive(),
+      helpHearts: z.number().int().positive(),
+      helpGems: z.number().int().nonnegative(),
+      helpRushCharge: z.number().int().nonnegative(),
+      cheerCoinsPerLevel: z.number().int().nonnegative(),
+      cheerHearts: z.number().int().positive(),
+    })
+    .default({
+      minLevel: 2,
+      helpCoinMultiplier: 2.5,
+      helpHearts: 6,
+      helpGems: 2,
+      helpRushCharge: 2,
+      cheerCoinsPerLevel: 15,
+      cheerHearts: 2,
+    }),
   gems: z.strictObject({
     /** Finishing a baking batch costs one gem for each of these minutes left, rounded up. */
     skipMinutesPerGem: z.number().positive(),

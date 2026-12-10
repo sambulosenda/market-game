@@ -5,6 +5,7 @@ import { NO_CART } from './cart';
 import { NO_CLUB } from './club';
 import { NO_ALBUM } from './collections';
 import { NO_DAILY } from './daily';
+import { NO_ENCOUNTER } from './encounters';
 import { NO_FAIR } from './fair';
 import { NO_FRIENDSHIP } from './friendship';
 import { NO_PETS } from './pets';
@@ -85,6 +86,11 @@ export const MIGRATIONS: Migration[] = [
     from: 10,
     migrate: (save) => ({ ...save, seasons: NO_SEASONS, pets: NO_PETS }),
   },
+  {
+    // Version 12 added Daily Cozy Townsperson Mini-Stories.
+    from: 11,
+    migrate: (save) => ({ ...save, encounter: NO_ENCOUNTER }),
+  },
 ];
 
 const batchSchema = z.object({
@@ -154,6 +160,7 @@ const saveSchema = z.object({
           'season_unlock',
           'pet_adopt',
           'pet_gift',
+          'encounter',
         ]),
         balance: z.number().int(),
       }),
@@ -221,6 +228,12 @@ const saveSchema = z.object({
     owned: z.array(z.enum(['cat', 'pup', 'bird'])),
     lastPetAt: z.record(z.string(), z.number().nonnegative()),
     totalPets: z.number().int().nonnegative(),
+  }),
+  encounter: z.object({
+    day: z.number().int(),
+    storyIndex: z.number().int().nonnegative(),
+    good: z.string(),
+    resolved: z.enum(['help', 'cheer']).nullable(),
   }),
   rng: z.number().int().nonnegative(),
 });
