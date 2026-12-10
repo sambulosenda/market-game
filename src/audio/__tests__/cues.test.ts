@@ -17,6 +17,20 @@ describe('audio cues', () => {
       'fanfare',
     );
     expect(cueForEvents([{ type: 'batchCancelled', shop: 'bakery', recipe: 'loaf', batchId: 2 }])).toBe('cancel');
+    expect(cueForEvents([{ type: 'freshBaked', shop: 'bakery', count: 1, coins: 4 }])).toBe('fresh');
+    expect(cueForEvents([{ type: 'petPetted', pet: 'cat', coins: 18, gems: 0, rushCharge: 1 }])).toBe('pet');
+    expect(cueForEvents([{ type: 'postcardClaimed', postcard: 'dairy_opened', gems: 2 }])).toBe('postcard');
+    expect(cueForEvents([{ type: 'friendshipLevelUp', look: 1, level: 2 }])).toBe('sparkle');
+    expect(
+      cueForEvents([
+        { type: 'encounterResolved', storyId: 'clara_oven', look: 1, choice: 'help', coins: 30, gems: 2, hearts: 6 },
+      ]),
+    ).toBe('sparkle');
+    expect(
+      cueForEvents([
+        { type: 'encounterResolved', storyId: 'clara_oven', look: 1, choice: 'cheer', coins: 30, gems: 0, hearts: 2 },
+      ]),
+    ).toBe('postcard');
   });
 
   it('picks the highest-priority celebratory cue when several events fire together', () => {

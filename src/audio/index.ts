@@ -9,8 +9,12 @@ const SFX_SOURCES: Record<SoundCue, number> = {
   pop: require('../../assets/audio/pop.wav'),
   collect: require('../../assets/audio/collect.wav'),
   coin: require('../../assets/audio/coin.wav'),
+  fresh: require('../../assets/audio/fresh.wav'),
+  pet: require('../../assets/audio/pet.wav'),
+  postcard: require('../../assets/audio/postcard.wav'),
   build: require('../../assets/audio/build.wav'),
   rush: require('../../assets/audio/rush.wav'),
+  sparkle: require('../../assets/audio/sparkle.wav'),
   fanfare: require('../../assets/audio/fanfare.wav'),
   cancel: require('../../assets/audio/cancel.wav'),
 };

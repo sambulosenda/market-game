@@ -1,6 +1,17 @@
 import type { GameEvent } from '../core';
 
-export type SoundCue = 'pop' | 'collect' | 'coin' | 'build' | 'rush' | 'fanfare' | 'cancel';
+export type SoundCue =
+  | 'pop'
+  | 'collect'
+  | 'coin'
+  | 'fresh'
+  | 'pet'
+  | 'postcard'
+  | 'build'
+  | 'rush'
+  | 'sparkle'
+  | 'fanfare'
+  | 'cancel';
 
 /**
  * Priority order when one action emits several events (for example, filling
@@ -11,9 +22,13 @@ const PRIORITY: Record<SoundCue, number> = {
   pop: 2,
   collect: 3,
   coin: 4,
-  build: 5,
-  rush: 6,
-  fanfare: 7,
+  fresh: 5,
+  pet: 6,
+  postcard: 7,
+  build: 8,
+  rush: 9,
+  sparkle: 10,
+  fanfare: 11,
 };
 
 function cueForEvent(event: GameEvent): SoundCue | null {
@@ -22,11 +37,11 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'masteryStarEarned':
     case 'collectionSetClaimed':
     case 'fairMilestoneClaimed':
-    case 'postcardClaimed':
-    case 'friendshipLevelUp':
-    case 'friendshipRewardClaimed':
     case 'purchaseGranted':
       return 'fanfare';
+    case 'friendshipLevelUp':
+    case 'friendshipRewardClaimed':
+      return 'sparkle';
     case 'rushStarted':
       return 'rush';
     case 'shopBought':
@@ -38,6 +53,14 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'petAdopted':
     case 'queueSlotBought':
       return 'build';
+    case 'postcardClaimed':
+      return 'postcard';
+    case 'encounterResolved':
+      return event.choice === 'help' ? 'sparkle' : 'postcard';
+    case 'petPetted':
+      return 'pet';
+    case 'freshBaked':
+      return 'fresh';
     case 'orderFilled':
     case 'customerServed':
     case 'customerTipped':
@@ -47,8 +70,6 @@ function cueForEvent(event: GameEvent): SoundCue | null {
     case 'clubGiftClaimed':
     case 'cartGiftClaimed':
     case 'cartDealBought':
-    case 'freshBaked':
-    case 'petPetted':
     case 'orderCooldownSkipped':
     case 'timerSkipped':
       return 'coin';
@@ -56,10 +77,8 @@ function cueForEvent(event: GameEvent): SoundCue | null {
       return 'pop';
     case 'clubChanged':
       return event.active ? 'fanfare' : null;
-    case 'encounterResolved':
-      return event.choice === 'help' ? 'fanfare' : 'coin';
     case 'postcardReceived':
-      return null;
+      return 'postcard';
     case 'batchCollected':
       return 'collect';
     case 'batchStarted':
