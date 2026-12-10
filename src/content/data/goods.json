@@ -268,6 +268,174 @@
       "value": 1054,
       "xp": 348,
       "maxOrderQty": 1
+    },
+    {
+      "id": "cocoa_nibs",
+      "name": "Cocoa nibs",
+      "value": 210,
+      "xp": 70,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "dark_bar",
+      "name": "Dark chocolate",
+      "value": 290,
+      "xp": 96,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "truffles",
+      "name": "Truffles",
+      "value": 480,
+      "xp": 158,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "praline",
+      "name": "Praline",
+      "value": 540,
+      "xp": 178,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "mocha_truffle",
+      "name": "Mocha truffle",
+      "value": 760,
+      "xp": 250,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "berry_bark",
+      "name": "Berry bark",
+      "value": 620,
+      "xp": 205,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "bonbon_box",
+      "name": "Bonbon box",
+      "value": 1240,
+      "xp": 410,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "chocolate_hamper",
+      "name": "Chocolate hamper",
+      "value": 1850,
+      "xp": 610,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "vanilla_scoop",
+      "name": "Vanilla gelato",
+      "value": 245,
+      "xp": 81,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "berry_sorbet",
+      "name": "Berry sorbet",
+      "value": 325,
+      "xp": 107,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "waffle_cone",
+      "name": "Waffle cone",
+      "value": 520,
+      "xp": 172,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "choco_gelato",
+      "name": "Chocolate gelato",
+      "value": 690,
+      "xp": 228,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "honey_swirl",
+      "name": "Honey swirl",
+      "value": 660,
+      "xp": 218,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "affogato",
+      "name": "Affogato",
+      "value": 640,
+      "xp": 211,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "berry_sundae",
+      "name": "Berry sundae",
+      "value": 980,
+      "xp": 323,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "gelato_cake",
+      "name": "Gelato cake",
+      "value": 1950,
+      "xp": 645,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "bookmark",
+      "name": "Pressed bookmark",
+      "value": 280,
+      "xp": 92,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "postcard_pack",
+      "name": "Postcard set",
+      "value": 360,
+      "xp": 119,
+      "maxOrderQty": 3
+    },
+    {
+      "id": "notebook",
+      "name": "Linen notebook",
+      "value": 560,
+      "xp": 185,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "recipe_book",
+      "name": "Recipe book",
+      "value": 720,
+      "xp": 238,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook",
+      "value": 960,
+      "xp": 317,
+      "maxOrderQty": 2
+    },
+    {
+      "id": "floral_journal",
+      "name": "Floral journal",
+      "value": 1150,
+      "xp": 380,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "reading_nook",
+      "name": "Cozy reading set",
+      "value": 2100,
+      "xp": 695,
+      "maxOrderQty": 1
+    },
+    {
+      "id": "collector_edition",
+      "name": "Collector edition",
+      "value": 3200,
+      "xp": 1050,
+      "maxOrderQty": 1
     }
   ]
 }

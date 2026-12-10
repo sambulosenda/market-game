@@ -22,6 +22,14 @@
       {
         "capacity": 260,
         "cost": 10000
+      },
+      {
+        "capacity": 360,
+        "cost": 35000
+      },
+      {
+        "capacity": 500,
+        "cost": 100000
       }
     ],
     "sellMultiplier": 0.5
@@ -230,7 +238,10 @@
       { "id": "harvest_bakeoff", "name": "Harvest Bake-Off", "shop": "bakery" },
       { "id": "blossom_festival", "name": "Blossom Festival", "shop": "flowers" },
       { "id": "jam_honey_fair", "name": "Jam & Honey Fair", "shop": "preserves" },
-      { "id": "grand_tea_party", "name": "Grand Tea Party", "shop": "cafe" }
+      { "id": "grand_tea_party", "name": "Grand Tea Party", "shop": "cafe" },
+      { "id": "chocolate_festival", "name": "Chocolate Festival", "shop": "chocolatier" },
+      { "id": "gelato_social", "name": "Summer Gelato Social", "shop": "gelato" },
+      { "id": "book_lovers_week", "name": "Book Lovers' Week", "shop": "bookshop" }
     ],
     "points": {
       "order": 2,

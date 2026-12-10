@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import goods from '../../content/data/goods.json';
+import landmarks from '../../content/data/landmarks.json';
 import shops from '../../content/data/shops.json';
 
 // The manifest uses require() on images, which only the app bundler understands,
@@ -25,6 +26,17 @@ describe('art', () => {
     for (const shop of shops.shops) {
       expect(existsSync(art(`shops/shop_${shop.id}_l1@2x.png`)), `shop_${shop.id}_l1`).toBe(true);
       expect(existsSync(art(`signs/sign_${shop.id}@2x.png`)), `sign_${shop.id}`).toBe(true);
+    }
+  });
+
+  it('has all four restoration stages for every landmark in the content', () => {
+    for (const landmark of landmarks.landmarks) {
+      for (let stage = 0; stage <= 3; stage++) {
+        expect(existsSync(art(`landmarks/landmark_${landmark.id}_${stage}@2x.png`)), `${landmark.id}_${stage}`).toBe(
+          true,
+        );
+        expect(manifest).toContain(`landmark_${landmark.id}_${stage}:`);
+      }
     }
   });
 

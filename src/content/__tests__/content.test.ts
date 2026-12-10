@@ -24,14 +24,29 @@ function problemsFor(override: Partial<RawContent>): string[] {
 describe('bundled content', () => {
   it('is valid', () => {
     const content = loadContent(raw);
-    expect(content.levels).toHaveLength(25);
+    expect(content.levels).toHaveLength(40);
   });
 
-  it('has the v1 content: 5 shops with 8 goods each, and 3 landmarks, opening at the planned levels', () => {
+  it('has District 1 & 2 content: 8 shops with 8 goods each, and 5 landmarks, opening at the planned levels', () => {
     const content = loadContent(raw);
-    expect(content.unlockLevel.shops).toEqual({ bakery: 1, dairy: 3, flowers: 6, preserves: 10, cafe: 15 });
-    expect(content.unlockLevel.landmarks).toEqual({ fountain: 5, clocktower: 12, bandstand: 20 });
-    expect(Object.keys(content.goods)).toHaveLength(40);
+    expect(content.unlockLevel.shops).toEqual({
+      bakery: 1,
+      dairy: 3,
+      flowers: 6,
+      preserves: 10,
+      cafe: 15,
+      chocolatier: 26,
+      gelato: 31,
+      bookshop: 35,
+    });
+    expect(content.unlockLevel.landmarks).toEqual({
+      fountain: 5,
+      clocktower: 12,
+      bandstand: 20,
+      greenhouse: 29,
+      harbour_arch: 38,
+    });
+    expect(Object.keys(content.goods)).toHaveLength(64);
     for (const shop of Object.keys(content.shops))
       expect(
         Object.values(content.recipes).filter((r) => r.shop === shop),
@@ -41,6 +56,8 @@ describe('bundled content', () => {
       { type: 'order_coins', percent: 10 },
       { type: 'batch_speed', percent: 10 },
       { type: 'order_slots', slots: 1 },
+      { type: 'order_coins', percent: 15 },
+      { type: 'batch_speed', percent: 10 },
     ]);
   });
 
@@ -124,8 +141,8 @@ describe('content validation', () => {
     expect(problemsFor({ goods: { goods: [...goods.goods, goods.goods[0]] } })).toEqual([
       'goods.json: duplicate id "loaf"',
     ]);
-    expect(problemsFor({ shops: { shops: [{ ...shops.shops[0], lot: 8 }, ...shops.shops.slice(1)] } })).toEqual([
-      'shops.json: shop "bakery": lot 8 is outside the street (8 lots)',
+    expect(problemsFor({ shops: { shops: [{ ...shops.shops[0], lot: 13 }, ...shops.shops.slice(1)] } })).toEqual([
+      'shops.json: shop "bakery": lot 13 is outside the street (13 lots)',
     ]);
   });
 

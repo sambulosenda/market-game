@@ -344,6 +344,15 @@ export const strings = {
     deleteBody: 'Your street, coins, gems and settings will be gone for good. This cannot be undone.',
     deleteKeep: 'Keep my street',
     deleteConfirm: 'Delete everything',
+    devTitle: 'Playtest tools (Dev only)',
+    devHint: 'Jump anywhere to test District 2, timers, or Market Club. Hidden in release builds.',
+    devDistrict2: 'Jump to District 2 (Lv 26)',
+    devShowcase: 'Full Street Showcase (Lv 40)',
+    devFinishBaking: 'Finish all baking now',
+    devCurrency: '+50k coins & +200 gems',
+    devClubOn: 'Enable Market Club VIP',
+    devClubOff: 'Disable Market Club VIP',
+    devApplied: (what: string) => `Playtest: ${what}`,
   },
 
   // The gem shop & Market Club
@@ -443,6 +452,26 @@ export const strings = {
       bandstand_restored: {
         title: 'Music on Market Street',
         body: 'Forty years ago I baked my first loaf across from this bandstand. Hearing music fill the square again brings a tear to my eye.',
+      },
+      chocolatier_opened: {
+        title: 'Warm cocoa down the lane',
+        body: 'You can smell toasted hazelnuts and dark chocolate all the way from the square! Save a box of truffles for my tea table.',
+      },
+      greenhouse_restored: {
+        title: 'Sunbeams under glass',
+        body: 'The citrus trees and orchids inside the old conservatory are blooming again. Every walk down District 2 feels like spring.',
+      },
+      gelato_opened: {
+        title: 'Scoops on a sunny afternoon',
+        body: 'A waffle cone of vanilla gelato right after morning scones? Market Street has officially thought of everything.',
+      },
+      bookshop_opened: {
+        title: 'Quiet shelves & warm lamps',
+        body: 'Found a first-edition teapot almanac tucked by the window lamp! I could happily lose whole afternoons in this bookshop.',
+      },
+      harbour_arch_restored: {
+        title: 'The golden arch shines again',
+        body: 'I painted the Harbour Arch just as the evening lanterns flickered on. Market Street has never looked more magical.',
       },
     } as Record<string, { title: string; body: string }>,
   },

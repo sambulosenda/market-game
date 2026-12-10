@@ -525,6 +525,245 @@
       ],
       "durationSec": 14400,
       "shopLevel": 3
+    },
+    {
+      "id": "cocoa_nibs",
+      "shop": "chocolatier",
+      "output": "cocoa_nibs",
+      "inputs": [],
+      "durationSec": 1800
+    },
+    {
+      "id": "dark_bar",
+      "shop": "chocolatier",
+      "output": "dark_bar",
+      "inputs": [],
+      "durationSec": 2700
+    },
+    {
+      "id": "truffles",
+      "shop": "chocolatier",
+      "output": "truffles",
+      "inputs": [
+        { "good": "dark_bar", "qty": 1 },
+        { "good": "cream", "qty": 1 }
+      ],
+      "durationSec": 3600
+    },
+    {
+      "id": "praline",
+      "shop": "chocolatier",
+      "output": "praline",
+      "inputs": [
+        { "good": "dark_bar", "qty": 1 },
+        { "good": "butter", "qty": 1 }
+      ],
+      "durationSec": 4500
+    },
+    {
+      "id": "mocha_truffle",
+      "shop": "chocolatier",
+      "output": "mocha_truffle",
+      "inputs": [
+        { "good": "truffles", "qty": 1 },
+        { "good": "coffee", "qty": 1 }
+      ],
+      "durationSec": 5400,
+      "shopLevel": 2
+    },
+    {
+      "id": "berry_bark",
+      "shop": "chocolatier",
+      "output": "berry_bark",
+      "inputs": [
+        { "good": "dark_bar", "qty": 1 },
+        { "good": "strawberry_jam", "qty": 1 }
+      ],
+      "durationSec": 6300,
+      "shopLevel": 2
+    },
+    {
+      "id": "bonbon_box",
+      "shop": "chocolatier",
+      "output": "bonbon_box",
+      "inputs": [
+        { "good": "truffles", "qty": 1 },
+        { "good": "praline", "qty": 1 }
+      ],
+      "durationSec": 9000,
+      "shopLevel": 3
+    },
+    {
+      "id": "chocolate_hamper",
+      "shop": "chocolatier",
+      "output": "chocolate_hamper",
+      "inputs": [
+        { "good": "bonbon_box", "qty": 1 },
+        { "good": "hot_chocolate", "qty": 1 },
+        { "good": "roses", "qty": 1 }
+      ],
+      "durationSec": 12600,
+      "shopLevel": 3
+    },
+    {
+      "id": "vanilla_scoop",
+      "shop": "gelato",
+      "output": "vanilla_scoop",
+      "inputs": [],
+      "durationSec": 2100
+    },
+    {
+      "id": "berry_sorbet",
+      "shop": "gelato",
+      "output": "berry_sorbet",
+      "inputs": [],
+      "durationSec": 3000
+    },
+    {
+      "id": "waffle_cone",
+      "shop": "gelato",
+      "output": "waffle_cone",
+      "inputs": [
+        { "good": "vanilla_scoop", "qty": 1 },
+        { "good": "butter", "qty": 1 }
+      ],
+      "durationSec": 4200
+    },
+    {
+      "id": "choco_gelato",
+      "shop": "gelato",
+      "output": "choco_gelato",
+      "inputs": [
+        { "good": "vanilla_scoop", "qty": 1 },
+        { "good": "dark_bar", "qty": 1 }
+      ],
+      "durationSec": 4800
+    },
+    {
+      "id": "honey_swirl",
+      "shop": "gelato",
+      "output": "honey_swirl",
+      "inputs": [
+        { "good": "vanilla_scoop", "qty": 1 },
+        { "good": "honey", "qty": 1 }
+      ],
+      "durationSec": 6000,
+      "shopLevel": 2
+    },
+    {
+      "id": "affogato",
+      "shop": "gelato",
+      "output": "affogato",
+      "inputs": [
+        { "good": "vanilla_scoop", "qty": 1 },
+        { "good": "coffee", "qty": 1 }
+      ],
+      "durationSec": 6600,
+      "shopLevel": 2
+    },
+    {
+      "id": "berry_sundae",
+      "shop": "gelato",
+      "output": "berry_sundae",
+      "inputs": [
+        { "good": "berry_sorbet", "qty": 1 },
+        { "good": "cream", "qty": 1 },
+        { "good": "strawberry_jam", "qty": 1 }
+      ],
+      "durationSec": 9900,
+      "shopLevel": 3
+    },
+    {
+      "id": "gelato_cake",
+      "shop": "gelato",
+      "output": "gelato_cake",
+      "inputs": [
+        { "good": "choco_gelato", "qty": 1 },
+        { "good": "waffle_cone", "qty": 1 },
+        { "good": "celebration_cake", "qty": 1 }
+      ],
+      "durationSec": 13500,
+      "shopLevel": 3
+    },
+    {
+      "id": "bookmark",
+      "shop": "bookshop",
+      "output": "bookmark",
+      "inputs": [],
+      "durationSec": 2400
+    },
+    {
+      "id": "postcard_pack",
+      "shop": "bookshop",
+      "output": "postcard_pack",
+      "inputs": [],
+      "durationSec": 3300
+    },
+    {
+      "id": "notebook",
+      "shop": "bookshop",
+      "output": "notebook",
+      "inputs": [
+        { "good": "bookmark", "qty": 1 },
+        { "good": "lavender", "qty": 1 }
+      ],
+      "durationSec": 4500
+    },
+    {
+      "id": "recipe_book",
+      "shop": "bookshop",
+      "output": "recipe_book",
+      "inputs": [
+        { "good": "notebook", "qty": 1 },
+        { "good": "scones", "qty": 1 }
+      ],
+      "durationSec": 5400
+    },
+    {
+      "id": "storybook",
+      "shop": "bookshop",
+      "output": "storybook",
+      "inputs": [
+        { "good": "notebook", "qty": 1 },
+        { "good": "tea", "qty": 1 }
+      ],
+      "durationSec": 6600,
+      "shopLevel": 2
+    },
+    {
+      "id": "floral_journal",
+      "shop": "bookshop",
+      "output": "floral_journal",
+      "inputs": [
+        { "good": "notebook", "qty": 1 },
+        { "good": "bouquet", "qty": 1 }
+      ],
+      "durationSec": 8100,
+      "shopLevel": 2
+    },
+    {
+      "id": "reading_nook",
+      "shop": "bookshop",
+      "output": "reading_nook",
+      "inputs": [
+        { "good": "storybook", "qty": 1 },
+        { "good": "latte", "qty": 1 },
+        { "good": "truffles", "qty": 1 }
+      ],
+      "durationSec": 10800,
+      "shopLevel": 3
+    },
+    {
+      "id": "collector_edition",
+      "shop": "bookshop",
+      "output": "collector_edition",
+      "inputs": [
+        { "good": "storybook", "qty": 1 },
+        { "good": "floral_journal", "qty": 1 },
+        { "good": "bonbon_box", "qty": 1 }
+      ],
+      "durationSec": 14400,
+      "shopLevel": 3
     }
   ]
 }

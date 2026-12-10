@@ -326,6 +326,156 @@
         "recipes": [],
         "landmarks": []
       }
+    },
+    {
+      "xp": 36000,
+      "orderSlots": 6,
+      "gems": 3,
+      "unlocks": {
+        "shops": ["chocolatier"],
+        "recipes": ["cocoa_nibs", "dark_bar"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 42000,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["truffles"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 48500,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["praline"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 55500,
+      "orderSlots": 6,
+      "gems": 5,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["mocha_truffle"],
+        "landmarks": ["greenhouse"]
+      }
+    },
+    {
+      "xp": 63000,
+      "orderSlots": 6,
+      "gems": 5,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["berry_bark"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 71000,
+      "orderSlots": 6,
+      "gems": 3,
+      "unlocks": {
+        "shops": ["gelato"],
+        "recipes": ["vanilla_scoop", "berry_sorbet"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 79500,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["bonbon_box", "waffle_cone"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 88500,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["choco_gelato"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 98000,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["chocolate_hamper", "honey_swirl"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 108500,
+      "orderSlots": 6,
+      "gems": 5,
+      "unlocks": {
+        "shops": ["bookshop"],
+        "recipes": ["bookmark", "postcard_pack", "affogato"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 119500,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["notebook", "recipe_book"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 131500,
+      "orderSlots": 6,
+      "gems": 2,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["berry_sundae", "storybook"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 144500,
+      "orderSlots": 6,
+      "gems": 5,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["floral_journal"],
+        "landmarks": ["harbour_arch"]
+      }
+    },
+    {
+      "xp": 158500,
+      "orderSlots": 6,
+      "gems": 3,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["gelato_cake", "reading_nook"],
+        "landmarks": []
+      }
+    },
+    {
+      "xp": 175000,
+      "orderSlots": 6,
+      "gems": 10,
+      "unlocks": {
+        "shops": [],
+        "recipes": ["collector_edition"],
+        "landmarks": []
+      }
     }
   ]
 }

@@ -114,6 +114,75 @@
           "durationMultiplier": 0.8
         }
       ]
+    },
+    {
+      "id": "chocolatier",
+      "name": "Chocolatier",
+      "lot": 8,
+      "startsOwned": false,
+      "levels": [
+        {
+          "cost": 15000,
+          "queueSize": 2,
+          "durationMultiplier": 1
+        },
+        {
+          "cost": 45000,
+          "queueSize": 3,
+          "durationMultiplier": 0.9
+        },
+        {
+          "cost": 120000,
+          "queueSize": 4,
+          "durationMultiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "gelato",
+      "name": "Ice Cream Parlour",
+      "lot": 10,
+      "startsOwned": false,
+      "levels": [
+        {
+          "cost": 35000,
+          "queueSize": 2,
+          "durationMultiplier": 1
+        },
+        {
+          "cost": 90000,
+          "queueSize": 3,
+          "durationMultiplier": 0.9
+        },
+        {
+          "cost": 200000,
+          "queueSize": 4,
+          "durationMultiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "bookshop",
+      "name": "Bookshop",
+      "lot": 11,
+      "startsOwned": false,
+      "levels": [
+        {
+          "cost": 75000,
+          "queueSize": 2,
+          "durationMultiplier": 1
+        },
+        {
+          "cost": 160000,
+          "queueSize": 3,
+          "durationMultiplier": 0.9
+        },
+        {
+          "cost": 320000,
+          "queueSize": 4,
+          "durationMultiplier": 0.8
+        }
+      ]
     }
   ]
 }

@@ -145,6 +145,106 @@
         "type": "order_slots",
         "slots": 1
       }
+    },
+    {
+      "id": "greenhouse",
+      "name": "Glass greenhouse",
+      "lot": 9,
+      "stages": [
+        {
+          "coins": 25000,
+          "goods": [
+            {
+              "good": "cocoa_nibs",
+              "qty": 4
+            },
+            {
+              "good": "bouquet",
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "coins": 40000,
+          "goods": [
+            {
+              "good": "truffles",
+              "qty": 4
+            },
+            {
+              "good": "lavender_honey",
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "coins": 65000,
+          "goods": [
+            {
+              "good": "praline",
+              "qty": 3
+            },
+            {
+              "good": "afternoon_tea",
+              "qty": 2
+            }
+          ]
+        }
+      ],
+      "bonus": {
+        "type": "order_coins",
+        "percent": 15
+      }
+    },
+    {
+      "id": "harbour_arch",
+      "name": "Harbour arch",
+      "lot": 12,
+      "stages": [
+        {
+          "coins": 50000,
+          "goods": [
+            {
+              "good": "waffle_cone",
+              "qty": 4
+            },
+            {
+              "good": "notebook",
+              "qty": 4
+            }
+          ]
+        },
+        {
+          "coins": 85000,
+          "goods": [
+            {
+              "good": "affogato",
+              "qty": 3
+            },
+            {
+              "good": "storybook",
+              "qty": 3
+            }
+          ]
+        },
+        {
+          "coins": 130000,
+          "goods": [
+            {
+              "good": "berry_sundae",
+              "qty": 2
+            },
+            {
+              "good": "floral_journal",
+              "qty": 2
+            }
+          ]
+        }
+      ],
+      "bonus": {
+        "type": "batch_speed",
+        "percent": 10
+      }
     }
   ]
 }

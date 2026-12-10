@@ -95,10 +95,10 @@ describe('the bundled content', () => {
     expect(rows.filter((r) => !r.ok)).toEqual([]);
   });
 
-  it('can be played from level 1 to 25 with every shop opened and every landmark restored', () => {
-    const { state, milestones } = simulate(content, { days: 60, seed: 3, stopAtTopLevel: false });
-    expect(state.level).toBe(25);
+  it('can be played from level 1 to 40 with every shop opened and every landmark restored', () => {
+    const { state, milestones } = simulate(content, { days: 180, seed: 3, stopAtTopLevel: false });
+    expect(state.level).toBe(40);
     expect(Object.keys(state.shops).sort()).toEqual(Object.keys(content.shops).sort());
-    expect(milestones.filter((m) => m.kind === 'landmark')).toHaveLength(3);
+    expect(milestones.filter((m) => m.kind === 'landmark')).toHaveLength(5);
   });
 });

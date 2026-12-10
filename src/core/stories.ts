@@ -12,7 +12,12 @@ export type PostcardId =
   | 'fountain_restored'
   | 'clocktower_restored'
   | 'bandstand_restored'
-  | 'first_decor';
+  | 'first_decor'
+  | 'chocolatier_opened'
+  | 'greenhouse_restored'
+  | 'gelato_opened'
+  | 'bookshop_opened'
+  | 'harbour_arch_restored';
 
 export type PostcardDef = {
   id: PostcardId;
@@ -35,6 +40,11 @@ export const POSTCARDS: PostcardDef[] = [
   { id: 'clocktower_restored', look: 6, gems: 3 },
   { id: 'cafe_opened', look: 1, gems: 3 },
   { id: 'bandstand_restored', look: 8, gems: 5 },
+  { id: 'chocolatier_opened', look: 4, gems: 4 },
+  { id: 'greenhouse_restored', look: 7, gems: 5 },
+  { id: 'gelato_opened', look: 1, gems: 4 },
+  { id: 'bookshop_opened', look: 2, gems: 5 },
+  { id: 'harbour_arch_restored', look: 5, gems: 8 },
 ];
 
 export function findPostcard(id: string): PostcardDef | undefined {
@@ -89,6 +99,12 @@ export function postcardForShop(shopId: string): PostcardId | null {
       return 'preserves_opened';
     case 'cafe':
       return 'cafe_opened';
+    case 'chocolatier':
+      return 'chocolatier_opened';
+    case 'gelato':
+      return 'gelato_opened';
+    case 'bookshop':
+      return 'bookshop_opened';
     default:
       return null;
   }
@@ -102,6 +118,10 @@ export function postcardForLandmark(landmarkId: string): PostcardId | null {
       return 'clocktower_restored';
     case 'bandstand':
       return 'bandstand_restored';
+    case 'greenhouse':
+      return 'greenhouse_restored';
+    case 'harbour_arch':
+      return 'harbour_arch_restored';
     default:
       return null;
   }
