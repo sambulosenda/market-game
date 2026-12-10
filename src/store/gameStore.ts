@@ -141,6 +141,8 @@ export type GameStore = {
   dismissWelcomeBack(): void;
   /** Deletes everything saved on the device and starts a new game. It cannot be undone. */
   deleteAllData(): void;
+  /** Development-only helper to load a playtest preset or adjust state cleanly. */
+  applyDevState(transform: (state: GameState, now: number) => GameState): void;
 };
 
 export type GameStoreOptions = {
@@ -297,6 +299,12 @@ export function createGameStore({
         const fresh = tick(createInitialState(content, now()), now());
         save(fresh);
         set({ game: fresh, welcomeBack: null });
+      },
+      applyDevState: (transform) => {
+        const t = now();
+        const next = tick(transform(get().game, t), t);
+        save(next);
+        set({ game: next, welcomeBack: null });
       },
     };
   });

@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { analytics } from '../analytics';
+import { content } from '../content';
 import { notifier } from '../notify';
 import { shop } from '../purchases';
-import { deleteAllData, settingsStore, useSettings } from '../store';
+import { scrollToLot } from '../scene/anchors';
+import { deleteAllData, gameStore, settingsStore, useGame, useSettings } from '../store';
+import { devDistrict2Preset, devFinishAllBaking, devFullShowcasePreset, devGrantCurrency } from '../store/devPresets';
 import type { SettingKey } from '../store/settings';
 import { haptics } from './haptics';
 import { Button, Popup, Sheet, ToggleRow, Txt, Well } from './kit';
@@ -25,6 +28,7 @@ const toggles: SettingKey[] = ['music', 'sound', 'haptics', 'notifications', 're
 /** The settings: each switch applies at once and is saved. Deleting data asks first. */
 export function SettingsSheet() {
   const settings = useSettings((s) => s);
+  const clubActive = useGame((s) => s.game.club.active);
   const [confirming, setConfirming] = useState(false);
 
   const change = (key: SettingKey, value: boolean) => {
@@ -88,6 +92,65 @@ export function SettingsSheet() {
             />
           ))}
         </View>
+        {__DEV__ && (
+          <View style={styles.dev}>
+            <Txt variant="heading">{strings.settings.devTitle}</Txt>
+            <Txt variant="small" soft>
+              {strings.settings.devHint}
+            </Txt>
+            <Button
+              small
+              label={strings.settings.devDistrict2}
+              onPress={() => {
+                gameStore.getState().applyDevState((_, now) => devDistrict2Preset(content, now));
+                closeSheet();
+                scrollToLot(content.shops.chocolatier?.lot ?? 8);
+                toast(strings.settings.devApplied(strings.settings.devDistrict2));
+              }}
+            />
+            <Button
+              small
+              label={strings.settings.devShowcase}
+              onPress={() => {
+                gameStore.getState().applyDevState((_, now) => devFullShowcasePreset(content, now));
+                closeSheet();
+                scrollToLot(content.shops.chocolatier?.lot ?? 8);
+                toast(strings.settings.devApplied(strings.settings.devShowcase));
+              }}
+            />
+            <View style={styles.links}>
+              <Button
+                small
+                kind="secondary"
+                style={styles.link}
+                label={strings.settings.devFinishBaking}
+                onPress={() => {
+                  gameStore.getState().applyDevState((s, now) => devFinishAllBaking(s, now));
+                  toast(strings.settings.devApplied(strings.settings.devFinishBaking));
+                }}
+              />
+              <Button
+                small
+                kind="secondary"
+                style={styles.link}
+                label={strings.settings.devCurrency}
+                onPress={() => {
+                  gameStore.getState().applyDevState((s) => devGrantCurrency(s, 50_000, 200));
+                  toast(strings.settings.devApplied(strings.settings.devCurrency));
+                }}
+              />
+            </View>
+            <Button
+              small
+              kind="secondary"
+              label={clubActive ? strings.settings.devClubOff : strings.settings.devClubOn}
+              onPress={() => {
+                gameStore.getState().setClubActive(!clubActive);
+                toast(strings.settings.devApplied(clubActive ? strings.settings.devClubOff : strings.settings.devClubOn));
+              }}
+            />
+          </View>
+        )}
         <View style={styles.danger}>
           <Txt variant="small" soft>
             {strings.settings.deleteHint}
@@ -129,6 +192,7 @@ const styles = StyleSheet.create({
   group: { paddingHorizontal: space.md, paddingVertical: space.xs },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   link: { flexGrow: 1 },
+  dev: { gap: space.sm, borderTopWidth: 1, borderColor: colors.panelEdge, paddingTop: space.md },
   danger: { gap: space.sm, borderTopWidth: 1, borderColor: colors.panelEdge, paddingTop: space.md },
   centre: { textAlign: 'center' },
 });

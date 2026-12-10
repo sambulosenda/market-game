@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { content } from '../../content';
 import { HOUR, MIN, T0, testContent } from '../../core/__tests__/fixtures';
+import { devDistrict2Preset, devFinishAllBaking, devFullShowcasePreset, devGrantCurrency } from '../devPresets';
 import { CORRUPT_SAVE_KEY_PREFIX, createGameStore, type KeyValueStorage, SAVE_KEY } from '../gameStore';
 import { createSettingsStore, DEFAULT_SETTINGS, loadSettings, SETTINGS_KEY } from '../settings';
 
@@ -240,5 +242,36 @@ describe('settings', () => {
     storage.clearAll();
     store.getState().reset();
     expect(store.getState().music).toBe(true);
+  });
+});
+
+describe('dev playtest presets', () => {
+  it('builds valid District 2 and Full Showcase saves that persist and reload cleanly', () => {
+    const storage = memoryStorage();
+    const store = createGameStore({ storage, content, now: () => T0 });
+
+    store.getState().applyDevState((_, now) => devDistrict2Preset(content, now));
+    expect(store.getState().game.level).toBe(26);
+    expect(store.getState().game.shops.cafe).toBeDefined();
+    expect(store.getState().game.shops.chocolatier).toBeUndefined();
+    expect(store.getState().game.orders.slots.length).toBeGreaterThan(0);
+
+    store.getState().applyDevState((_, now) => devFullShowcasePreset(content, now));
+    expect(store.getState().game.level).toBe(40);
+    expect(Object.keys(store.getState().game.shops).sort()).toEqual(Object.keys(content.shops).sort());
+    expect(Object.keys(store.getState().game.landmarks).sort()).toEqual(Object.keys(content.landmarks).sort());
+
+    store.getState().startBatch('chocolatier', 'cocoa_nibs');
+    store.getState().applyDevState((s, now) => devFinishAllBaking(s, now));
+    const batch = store.getState().game.shops.chocolatier.queue[0];
+    expect(batch.startAt + batch.durationMs).toBeLessThan(T0);
+
+    const beforeCoins = store.getState().game.wallet.coins;
+    store.getState().applyDevState((s) => devGrantCurrency(s, 50_000, 200));
+    expect(store.getState().game.wallet.coins).toBe(beforeCoins + 50_000);
+
+    // Reload from persisted storage to confirm serialization round-trips cleanly.
+    const reloaded = createGameStore({ storage, content, now: () => T0 });
+    expect(reloaded.getState().game.level).toBe(40);
   });
 });
