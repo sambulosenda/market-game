@@ -3,8 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
 import { Street } from '@/scene/Street';
+import { CelebrationFx } from '@/ui/fx/CelebrationFx';
 import { CollectFx } from '@/ui/fx/CollectFx';
 import { RewardFx } from '@/ui/fx/RewardFx';
+import { StreetPopFx } from '@/ui/fx/StreetPopFx';
 import { Hud } from '@/ui/Hud';
 import { Toasts } from '@/ui/kit';
 import { AlbumSheet } from '@/ui/AlbumSheet';
@@ -61,6 +63,8 @@ export default function StreetScreen() {
       <TutorialPointer />
       <CollectFx />
       <RewardFx />
+      <StreetPopFx />
+      <CelebrationFx />
       <LevelUpPopup />
       <PostcardPopup />
       <WelcomeBack />

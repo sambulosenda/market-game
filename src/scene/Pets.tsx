@@ -1,16 +1,19 @@
-import { Circle, Group, matchFont, Path, RoundedRect, Skia, Text } from '@shopify/react-native-skia';
-import { Platform } from 'react-native';
+import { Circle, Group, Path, RoundedRect, Skia } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
 import type { PetId } from '../core';
 import { colors } from '../ui/theme';
 import { LOT_WIDTH, lotX, SHOP_BASE_Y } from './layout';
 
-const heartFont = matchFont({
-  fontFamily: Platform.select({ ios: 'Helvetica Neue', default: 'sans-serif' }),
-  fontSize: 12,
-  fontWeight: 'bold',
-});
+// Crisp hand-drawn vector heart so Skia never depends on system font heart glyphs.
+const heartPath = Skia.PathBuilder.Make()
+  .moveTo(0, 5)
+  .cubicTo(-6.5, 0.5, -7, -5, -3.2, -5)
+  .cubicTo(-1.2, -5, 0, -3.4, 0, -2.2)
+  .cubicTo(0, -3.4, 1.2, -5, 3.2, -5)
+  .cubicTo(7, -5, 6.5, 0.5, 0, 5)
+  .close()
+  .detach();
 
 export type PetSpot = { id: PetId; x: number; y: number };
 
@@ -91,8 +94,6 @@ function PetSprite({
     return [{ translateX: spot.x }, { translateY: spot.y - (id === 'bird' ? 34 : 42) + bob }];
   });
 
-  const heartW = heartFont.measureText('♥').width;
-
   return (
     <>
       <Group transform={breathe}>
@@ -137,7 +138,7 @@ function PetSprite({
         <Group transform={bubbleTransform}>
           <Circle cx={0} cy={0} r={11} color={colors.panel} />
           <Circle cx={0} cy={0} r={11} color={colors.primary} style="stroke" strokeWidth={2} />
-          <Text x={-heartW / 2} y={4.5} text="♥" font={heartFont} color={colors.primary} />
+          <Path path={heartPath} color={colors.primary} />
         </Group>
       )}
     </>

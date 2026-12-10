@@ -45,6 +45,7 @@ import { registerShopAnchor, registerStreetScroller } from './anchors';
 import { seasonOverlayTint, streetAtmosphere } from './atmosphere';
 import { Customers, useCrowd } from './Customers';
 import { StreetDecorations } from './Decorations';
+import { LandmarkMagic, ShopFloraMagic } from './LandmarkMagic';
 import { GROUND_Y, LOT_WIDTH, lotAt, lotX, PARALLAX, SCENE_HEIGHT, SHOP_BASE_Y, streetWidth } from './layout';
 import { petAt, StreetPets } from './Pets';
 import { Sprite, TiledBand } from './sprites';
@@ -343,7 +344,11 @@ export function Street() {
                               offset={offset}
                               still={still}
                             />
+                            <ShopFloraMagic shopId={shopId} phase={phase} still={still} />
                           </>
+                        )}
+                        {landmarkId && landmark && (
+                          <LandmarkMagic landmarkId={landmarkId} stage={stage} phase={phase} still={still} />
                         )}
                       </Structure>
                       {shopId && building && view && (

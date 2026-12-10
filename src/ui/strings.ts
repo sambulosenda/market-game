@@ -34,6 +34,17 @@ export const strings = {
   collect: (n: number) => (n === 1 ? 'Collect 1' : `Collect ${n}`),
   collectAll: (n: number) => `Collect all (${n})`,
   freshBaked: (coins: number) => `Fresh out of the oven! +${coins} bonus coins!`,
+  streetPop: {
+    coins: (n: number) => `+${n}`,
+    heartCoins: (n: number) => `♥ +${n}`,
+    fresh: (n: number) => `Fresh! +${n}`,
+    petReward: (coins: number, gems: number) => {
+      const parts = [coins > 0 ? `+${coins}` : '', gems > 0 ? `+${gems} ${plural(gems, 'gem', 'gems')}` : ''].filter(
+        Boolean,
+      );
+      return parts.length > 0 ? `♥ ${parts.join(' · ')}` : '♥';
+    },
+  },
   queueFull: 'The queue is full. Collect something to make room.',
   queueCancelHint: 'Tap an up-next slot to cancel and return its ingredients.',
   batchCancelled: 'Removed from queue. Ingredients returned.',

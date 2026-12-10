@@ -129,8 +129,8 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
+    gap: 6,
+    paddingHorizontal: space.sm + 2,
     paddingVertical: space.sm,
     backgroundColor: colors.panel,
     borderBottomWidth: 2,
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    minWidth: 84,
+    gap: 6,
+    minWidth: 72,
   },
   star: {
     width: 40,
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: TAP,
     justifyContent: 'center',
-    paddingHorizontal: space.sm + 2,
+    paddingHorizontal: space.sm,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
     borderWidth: 1.5,

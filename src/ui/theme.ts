@@ -29,6 +29,13 @@ export const colors = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
+export const fonts = {
+  display: 'Fraunces_700Bold',
+  displayHeavy: 'Fraunces_800ExtraBold',
+  body: 'Nunito_600SemiBold',
+  bodyBold: 'Nunito_700Bold',
+  label: 'Nunito_800ExtraBold',
+} as const;
 /** The smallest tap target, in points. */
 export const TAP = 44;
 /** Text grows with the system setting up to this, so layouts hold together. */
